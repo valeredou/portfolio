@@ -30,13 +30,12 @@ const ARRIVAL_DURATION = 1500;
 const NEAR = 5;
 const FAR = 18;
 // Même limite que le CSS de Scene.module.css.
-const PHONE_QUERY = "(max-width: 599px), (max-height: 499px)";
+const PHONE_QUERY = "(max-width: 599px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Écran allumé : exactement la couleur du fond de la page, une fois passée par le rendu des tons. */
 const pageColor = (element: HTMLElement) =>
   new Color(getComputedStyle(element).backgroundColor).addScalar(0.04);
-const OFF_COLOR = new Color(0x060709);
 
 type Props = {
   elements: RefObject<SceneElements | null>;
@@ -95,7 +94,7 @@ function Rig({
     layout: null as Layout | null,
     runway: 1,
     reduced: false,
-    pageColor: OFF_COLOR,
+    pageColor: new Color(),
     lastFrame: 0,
     slowFrames: 0,
   }).current;
@@ -303,7 +302,7 @@ function Rig({
 
     if (model && rig.current && glow.current) {
       model.open(arrival);
-      model.screen.color.lerpColors(OFF_COLOR, motion.pageColor, lit);
+      model.screen.color.lerpColors(device.off, motion.pageColor, lit);
       glow.current.intensity = device.glow * lit;
       placeRig(rig.current, pose, layout.screen.hinge);
       setProjection(camera as PerspectiveCamera, layout, pose);
@@ -385,7 +384,8 @@ function placeHtml(
   inner.style.clipPath = toClipPath(innerRect, radius);
   inner.style.opacity = String(shown);
   // Fond fixe qui couvre tout le trajet, découpé par clipPath : le changer ferait repeindre tout le calque.
-  wall.style.transform = `translate(${rect.x}px, ${visibleRect(layout, 0).y + overshoot}px)`;
+  const still = visibleRect(layout, 0);
+  wall.style.transform = `translate(${still.x}px, ${still.y + overshoot}px)`;
   wall.style.width = `${rect.width}px`;
   wall.style.height = `${rect.height * 2}px`;
 
@@ -398,14 +398,15 @@ function placeHtml(
   const landed = screenProjection(layout, createPose(layout, device, travel, 1), rect.y);
   name.style.transform = toMatrix3d(between(layout.flatName, landed, arrival));
   name.style.clipPath = toClipPath(rect, radius);
+  name.style.opacity = String(1 - smoothstep(...device.nameOut, travel));
   lead.style.opacity = String(1 - smoothstep(0.04, 0.2, travel));
 
   const { left, top, width, height } = device.notch;
   const box = notch.firstElementChild as HTMLElement;
-  notch.style.transform = toMatrix3d(screenProjection(layout, pose, rect.y));
+  notch.style.transform = toMatrix3d(screenProjection(layout, pose, still.y));
   notch.style.opacity = String(shown * (1 - smoothstep(0.8, 1, travel)));
-  box.style.left = `${rect.x + left * rect.width - 1}px`;
-  box.style.top = `${rect.y + top * rect.height - 1}px`;
+  box.style.left = `${still.x + left * still.width - 1}px`;
+  box.style.top = `${still.y + top * still.height - 1}px`;
   box.style.width = `${width * rect.width}px`;
   box.style.height = `${height * rect.height}px`;
   box.style.borderRadius = device.notch.radius;
@@ -416,7 +417,6 @@ const step = new Matrix4();
 function placeRig(rig: Group, pose: Pose, hinge: number) {
   rig.matrix
     .makeTranslation(0, pose.lift, 0)
-    .multiply(step.makeRotationZ(pose.roll))
     .multiply(step.makeRotationX(pose.pitch))
     .multiply(step.makeRotationY(pose.yaw))
     .multiply(step.makeTranslation(0, -hinge, 0))

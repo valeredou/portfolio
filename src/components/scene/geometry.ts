@@ -15,12 +15,15 @@ export type Framing = {
   screen: ScreenSize;
   /** Taille du nom, en part de la largeur de l'écran. À garder égale au CSS (--name-ratio). */
   nameSize: number;
-  /** Décalage du nom vers la droite, en part de la largeur de l'écran (encoche à gauche). */
-  nameShift: number;
+  /** Haut de l'écran qui sort de la fenêtre à la fin du trajet, en part de sa hauteur. */
+  cropTop: number;
   /** Pose au repos, que le défilement ramène de face. */
-  rest: { yaw: number; pitch: number; roll: number; tilt: number; lift: number };
-  /** Pose avant l'arrivée : capot fermé, ou téléphone vertical et assez petit pour ne pas toucher le métier. */
-  start: { roll: number; tilt: number; size: number };
+  rest: { yaw: number; pitch: number; tilt: number; lift: number };
+  /** Inclinaison de l'écran avant l'arrivée. */
+  startTilt: number;
+  /** Parties du trajet où l'écran grandit, et où le nom laisse place aux rubriques. */
+  zoom: [number, number];
+  slide: [number, number];
 };
 
 /** Ce que le CSS a décidé : la scène se cale dessus, pas l'inverse. */
@@ -36,7 +39,6 @@ export type Pose = {
   y: number;
   yaw: number;
   pitch: number;
-  roll: number;
   tilt: number;
   lift: number;
 };
@@ -46,6 +48,9 @@ export type Layout = {
   height: number;
   /** Écran de l'appareil en pixels de page : il recouvre exactement la fenêtre à la fin du trajet. */
   screen: { width: number; height: number; radius: number; hinge: number };
+  /** Milieu de l'écran dans la fenêtre à la fin du trajet. */
+  endY: number;
+  slide: [number, number];
   /** Pixels par unité : au repos, puis à la fin du trajet. */
   restScale: number;
   fullScale: number;
@@ -72,7 +77,8 @@ export const smoothstep = (from: number, to: number, x: number) => {
 
 export function createLayout({ width, height, name }: Measures, framing: Framing): Layout {
   const { halfWidth, halfHeight, cornerRadius, hinge } = framing.screen;
-  const fullScale = Math.max(width / halfWidth, height / halfHeight) / 2;
+  const { cropTop, slide } = framing;
+  const fullScale = Math.max(width / halfWidth, height / (halfHeight * (1 - cropTop))) / 2;
   const screen = {
     width: 2 * halfWidth * fullScale,
     height: 2 * halfHeight * fullScale,
@@ -81,15 +87,18 @@ export function createLayout({ width, height, name }: Measures, framing: Framing
   };
   const restScale = name.fontSize / (framing.nameSize * 2 * halfWidth);
   const shrink = restScale / fullScale;
+  const endY = (height - cropTop * screen.height) / 2;
   const stripName = {
-    x: width / 2 + framing.nameShift * screen.width,
-    y: height / 2 - screen.height,
+    x: width / 2,
+    y: endY - screen.height,
     fontSize: name.fontSize / shrink,
   };
   const layout: Layout = {
     width,
     height,
     screen,
+    endY,
+    slide,
     restScale,
     fullScale,
     name: stripName,
@@ -118,29 +127,25 @@ export function createPose(
   travel: number,
   arrival: number,
 ): Pose {
-  const { rest, start } = framing;
+  const { rest } = framing;
   const facing = 1 - smoothstep(0, 0.42, travel);
-  const zoom = smoothstep(0.2, 0.98, travel);
+  const zoom = smoothstep(...framing.zoom, travel);
   return {
-    scale:
-      layout.restScale *
-      (layout.fullScale / layout.restScale) ** zoom *
-      mix(start.size, 1, arrival * arrival),
+    scale: layout.restScale * (layout.fullScale / layout.restScale) ** zoom,
     x: mix(layout.at.x, layout.width / 2, zoom),
-    y: mix(layout.at.y, layout.height / 2, zoom),
+    y: mix(layout.at.y, layout.endY, zoom),
     yaw: rest.yaw * facing,
     pitch: rest.pitch * facing,
-    roll: mix(start.roll, rest.roll * facing, arrival),
-    tilt: mix(start.tilt, rest.tilt * facing, arrival),
+    tilt: mix(framing.startTilt, rest.tilt * facing, arrival),
     lift: rest.lift * facing,
   };
 }
 
 /** Partie de la bande de contenu visible sur l'écran : le nom d'abord, puis les rubriques. */
-export function visibleRect({ width, height, screen }: Layout, travel: number): Rect {
+export function visibleRect({ width, screen, endY, slide }: Layout, travel: number): Rect {
   return {
     x: (width - screen.width) / 2,
-    y: (height - screen.height) / 2 - (1 - smoothstep(0.24, 0.74, travel)) * screen.height,
+    y: endY - screen.height / 2 - (1 - smoothstep(...slide, travel)) * screen.height,
     width: screen.width,
     height: screen.height,
   };
@@ -157,7 +162,6 @@ export function screenProjection(layout: Layout, pose: Pose, top: number): Proje
     y -= screen.hinge;
     [z, x] = rotate(z, x, pose.yaw);
     [y, z] = rotate(y, z, pose.pitch);
-    [x, y] = rotate(x, y, pose.roll);
     y += pose.lift;
     const w = 1 - z / CAMERA_DISTANCE;
     return [pose.x * w + x * pose.scale, pose.y * w - y * pose.scale, w];

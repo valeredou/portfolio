@@ -184,6 +184,66 @@ for (const [device, viewport] of Object.entries(sizes)) {
   });
 }
 
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 390, height: 664 },
+]) {
+  test.describe(`iPhone droit, ${viewport.width} x ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("ni rotation, ni nom ou menu caché par l'encoche, du début à la fin", async ({ page }) => {
+      await page.goto(path);
+      await settle(page);
+      await expect(title(page)).toBeInViewport({ ratio: 1 });
+      await expect(job(page)).toBeInViewport({ ratio: 1 });
+      const end = await runway(page);
+      for (const part of [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 0.95]) {
+        await scrollPage(page, end * part);
+        await settle(page);
+        const seen = await page.evaluate(() => {
+          const find = (name: string) =>
+            document.querySelector(`[data-part=${name}]`) as HTMLElement;
+          const notch = find("notch").firstElementChild as HTMLElement;
+          const name = document.querySelector("h1") as HTMLElement;
+          notch.style.pointerEvents = "auto";
+          const { m11, m12, m14, m21, m22, m24 } = new DOMMatrix(find("inner").style.transform);
+          return {
+            turned: [m12, m14, m21, m24].some((value) => Math.abs(value) > 1e-6) || m11 !== m22,
+            nameHidden:
+              Number(find("name").style.opacity) > 0 &&
+              name.getBoundingClientRect().top < notch.getBoundingClientRect().bottom,
+            menuHidden: [...document.querySelectorAll("nav a")].some((link) => {
+              const { x, y, width, height } = link.getBoundingClientRect();
+              return document.elementFromPoint(x + width / 2, y + height / 2) !== link;
+            }),
+            // Écran aussi large que la page : le contenu le remplit sans changer de mise en page.
+            spare: find("wall").offsetWidth / innerWidth - 1,
+          };
+        });
+        expect(seen, `à ${part * 100} %`).toMatchObject({
+          turned: false,
+          nameHidden: false,
+          menuHidden: false,
+        });
+        expect(seen.spare).toBeLessThan(0.05);
+      }
+    });
+  });
+}
+
+test("téléphone couché : la page à plat, puis la scène une fois redressé", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 340 });
+  await page.goto(path);
+  await expect(title(page)).toBeInViewport({ ratio: 1 });
+  await expect(job(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await settle(page);
+  await page.setViewportSize({ width: 740, height: 340 });
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(title(page)).toBeInViewport({ ratio: 1 });
+});
+
 test("machine lente : la scène rejoint la page en quelques images", async ({ page }) => {
   await page.goto(path);
   await settle(page);
@@ -283,16 +343,19 @@ test("le contenu change de hauteur : le nom ne bouge pas, pas même une image", 
   expect(shift).toBeLessThan(0.5);
 });
 
-test("défilement léger : le fond de l'écran garde sa taille et sa place", async ({ page }) => {
+test("défilement léger : le fond de l'écran et l'encoche gardent taille et place", async ({
+  page,
+}) => {
   await page.goto(path);
   await settle(page);
   const end = await runway(page);
   // Safari repeint tout le calque dès que ce fond change, ou si l'élément épinglé porte lui-même le contenu.
-  const backgrounds = new Set<string | null>();
+  const backgrounds = new Set<string>();
   for (const part of [0, 0.2, 0.4, 0.6, 0.8]) {
     await scrollPage(page, end * part);
     await settle(page);
-    backgrounds.add(await page.locator("[data-part=wall]").getAttribute("style"));
+    const parts = page.locator("[data-part=wall], [data-part=notch] > div");
+    backgrounds.add(await parts.evaluateAll((all) => all.map((e) => e.style.cssText).join()));
   }
   expect(backgrounds.size).toBe(1);
   await expect(page.locator("[data-part=inner]")).not.toHaveCSS("position", "sticky");

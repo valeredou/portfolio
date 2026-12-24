@@ -1,4 +1,11 @@
-import { Group, type Mesh, MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from "three";
+import {
+  Color,
+  Group,
+  type Mesh,
+  MeshBasicMaterial,
+  type MeshStandardMaterial,
+  Vector3,
+} from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Framing } from "./geometry";
@@ -20,6 +27,10 @@ type Device = Framing & {
   url: string;
   /** Encoche redessinée par-dessus le HTML, en part de la taille de l'écran. */
   notch: { left: number; top: number; width: number; height: number; radius: string };
+  /** Partie du trajet où le nom s'efface, pour ne pas passer sous l'encoche. */
+  nameOut: [number, number];
+  /** Couleur de l'écran éteint. */
+  off: Color;
   /** Partie de l'arrivée pendant laquelle l'écran s'allume. */
   lightUp: [number, number];
   /** Lumière que l'écran renvoie sur le clavier. */
@@ -37,11 +48,9 @@ const eachMesh = (
   });
 };
 
-const screenMaterial = () => new MeshBasicMaterial({ color: 0x060709 });
-
 function prepareMac(root: Group): DeviceModel {
   const scale = 9.68;
-  const screen = screenMaterial();
+  const screen = new MeshBasicMaterial();
   eachMesh(root, (mesh, name) => {
     if (name === "OLED") {
       (mesh as Mesh).material = screen;
@@ -90,7 +99,7 @@ function prepareMac(root: Group): DeviceModel {
 }
 
 function preparePhone(root: Group): DeviceModel {
-  const screen = screenMaterial();
+  const screen = new MeshBasicMaterial();
   eachMesh(root, (mesh, name) => {
     if (name === "Wallpaper") {
       (mesh as Mesh).material = screen;
@@ -112,7 +121,6 @@ function preparePhone(root: Group): DeviceModel {
   root.position.add(new Vector3(-0.822, -46.686, -4.637));
   const object = new Group();
   object.scale.setScalar(1.06 / 49.2);
-  object.rotation.z = Math.PI / 2; // couché, le haut du téléphone à gauche
   object.add(root);
   return { object, screen, open: () => {} };
 }
@@ -122,23 +130,40 @@ export const devices: Record<DeviceKind, Device> = {
     url: "/models/macbook.glb",
     screen: { halfWidth: 1.4626, halfHeight: 0.9622, cornerRadius: 0.07, hinge: 1.06 },
     nameSize: 0.142,
-    nameShift: 0,
-    rest: { yaw: -0.32, pitch: 0.36, roll: 0, tilt: 0.31, lift: 0.42 },
-    start: { roll: 0, tilt: -Math.PI / 2, size: 1 },
+    cropTop: 0,
+    rest: { yaw: -0.32, pitch: 0.36, tilt: 0.31, lift: 0.42 },
+    startTilt: -Math.PI / 2,
+    zoom: [0.2, 0.98],
+    slide: [0.24, 0.74],
     notch: { left: 0.439, top: 0, width: 0.122, height: 0.034, radius: "0 0 6% 6% / 0 0 32% 32%" },
+    nameOut: [1, 2], // jamais : l'encoche est petite et le nom loin d'elle
+    off: new Color(0x060709),
     lightUp: [0, 0.35],
     glow: 0.7,
     prepare: prepareMac,
   },
   phone: {
     url: "/models/iphone.glb",
-    screen: { halfWidth: 1.0243, halfHeight: 0.4766, cornerRadius: 0.1215, hinge: 0 },
-    nameSize: 0.132,
-    nameShift: 0.02,
-    rest: { yaw: -0.26, pitch: 0.2, roll: -0.05, tilt: 0, lift: 0 },
-    start: { roll: -Math.PI / 2, tilt: 0, size: 0.62 },
-    notch: { left: 0, top: 0.25, width: 0.041, height: 0.5, radius: "0 54% 54% 0 / 0 10% 10% 0" },
-    lightUp: [-1, 0],
+    screen: { halfWidth: 0.4766, halfHeight: 1.0243, cornerRadius: 0.1215, hinge: 0 },
+    nameSize: 0.3,
+    // L'encoche sort par le haut : elle ne passe jamais devant le contenu.
+    cropTop: 0.043,
+    // Toujours droit et de face.
+    rest: { yaw: 0, pitch: 0, tilt: 0, lift: 0 },
+    startTilt: 0,
+    zoom: [0, 0.98],
+    slide: [0.04, 0.7],
+    notch: {
+      left: 0.228,
+      top: 0,
+      width: 0.544,
+      height: 0.043,
+      radius: "0 0 10% 10% / 0 0 54% 54%",
+    },
+    nameOut: [0.2, 0.28],
+    // Assez clair pour que le nom, déjà posé dessus, reste lisible avant l'allumage.
+    off: new Color(0x8a9099),
+    lightUp: [0, 1],
     glow: 0,
     prepare: preparePhone,
   },

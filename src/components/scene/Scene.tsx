@@ -8,6 +8,8 @@ import type { SceneElements } from "./SceneCanvas";
 const SceneCanvas = lazy(() => import("./SceneCanvas"));
 
 const MAX_ATTEMPTS = 3;
+// Même limite que dans Scene.module.css.
+const LOW_QUERY = "(max-height: 499px) and (orientation: landscape)";
 
 /**
  * Accueil en 3D : le nom et le métier, puis les rubriques (`children`) dans l'écran d'un appareil.
@@ -27,6 +29,15 @@ export function Scene({
   const arrived = useRef(false);
   const [state, setState] = useState<"waiting" | "loading" | "flat">("waiting");
   const [attempt, setAttempt] = useState(0);
+  const [low, setLow] = useState(false);
+
+  useEffect(() => {
+    const query = matchMedia(LOW_QUERY);
+    const update = () => setLow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (!root.current) return;
@@ -60,7 +71,7 @@ export function Scene({
     <div ref={root} className={styles.root} data-flat={flat || undefined}>
       <div className={styles.stage} data-part="stage" aria-hidden="true">
         <div>
-          {state === "loading" && !flat && (
+          {state === "loading" && !flat && !low && (
             <ErrorBoundary key={attempt} onError={onError}>
               <Suspense>
                 <SceneCanvas

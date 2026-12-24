@@ -132,18 +132,25 @@
   display: none;
 }
 
-/* Même limite que PHONE_QUERY dans SceneCanvas.tsx. */
-@media (max-width: 599px), (max-height: 499px) {
+/* iPhone vertical. Même limite que PHONE_QUERY dans SceneCanvas.tsx. */
+@media (max-width: 599px) {
   .root {
-    --unit: min(100vw * 0.4245, (100svh - 150px) / 1.06);
-    --name-ratio: 0.2704;
-    --name-x: calc(50% + var(--unit) * 0.0395);
-    --name-y: calc(44svh + var(--unit) * 0.004);
-    --lead-y: calc(44svh + var(--unit) * 0.5 + 40px);
+    /* Entre le menu et le métier : 78 px en haut, 90 px en bas. */
+    --unit: min(80vw, (100svh - 168px) / 2.12);
+    --name-ratio: 0.286;
+    --name-x: 50%;
+    --name-y: calc(50svh - 6px);
+    --lead-y: calc(50svh + 14px + var(--unit) * 1.06);
+  }
+
+  .name h1 {
+    width: min-content;
+    text-align: center;
+    white-space: normal;
   }
 }
 
-/* Sans WebGL ou sans JavaScript : ni trajet ni emplacement réservé, le nom puis le métier. */
+/* Sans WebGL : ni trajet ni emplacement réservé, le nom puis le métier. */
 .root[data-flat] {
   --runway: auto;
 }
@@ -155,6 +162,7 @@
 
 .root[data-flat] :is(.name h1, .lead p) {
   position: static;
+  width: auto;
   text-align: center;
   transform: none;
 }
@@ -167,7 +175,8 @@
   padding-top: var(--space-m);
 }
 
-@media (scripting: none) {
+/* Pareil sans JavaScript, et sur un téléphone couché : trop bas pour un appareil lisible (LOW_QUERY, Scene.tsx). */
+@media (scripting: none), (max-height: 499px) and (orientation: landscape) {
   .root {
     --runway: auto;
   }
@@ -181,6 +190,7 @@
   .name h1,
   .lead p {
     position: static;
+    width: auto;
     text-align: center;
     transform: none;
   }
@@ -191,6 +201,13 @@
 
   .lead p {
     padding-top: var(--space-m);
+  }
+}
+
+@media (max-height: 499px) and (orientation: landscape) {
+  .name h1 {
+    padding-top: 96px;
+    font-size: var(--text-section);
   }
 }
 
