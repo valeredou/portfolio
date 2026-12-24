@@ -1,0 +1,195 @@
+/*
+  Le trajet dure 150svh de défilement normal : tout est épinglé (sticky), puis l'intérieur reprend.
+  Avec ou sans la scène, la page a la même hauteur et les rubriques sont à la même place.
+*/
+.root {
+  --runway: 150svh;
+  /* Pixels par unité de la scène au repos. Le nom est placé ici ; l'appareil 3D se cale sur lui. */
+  --unit: min(100vw / 4.8, (100svh - 190px) / 3.32, 270px);
+  --name-ratio: 0.4154;
+  --name-x: calc(50% + var(--unit) * 0.099);
+  --name-y: calc(50svh - 11px - var(--unit) * 0.588);
+  --lead-y: calc(50svh + 13px + var(--unit) * 1.66);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.stage,
+.name,
+.lead,
+.notch {
+  position: sticky;
+  top: 0;
+  height: 0;
+}
+
+.stage > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+}
+
+/* Safari sur iPhone montre la page sous sa barre flottante, plus bas que lvh. */
+@supports (-webkit-touch-callout: none) {
+  .stage > div {
+    height: calc(100lvh + 64px);
+  }
+}
+
+.root[data-on] .stage > div {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+
+.hero {
+  height: var(--runway);
+}
+
+.name {
+  z-index: 3;
+  transform-origin: 0 0;
+}
+
+.name h1 {
+  position: absolute;
+  top: var(--name-y);
+  left: var(--name-x);
+  font-size: calc(var(--unit) * var(--name-ratio));
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  transform: translate(-50%, -54%);
+}
+
+.lead {
+  z-index: 1;
+}
+
+.lead p {
+  position: absolute;
+  top: min(var(--lead-y), 100svh - 60px);
+  right: 0;
+  left: 0;
+  padding: 0 var(--gutter);
+  font-size: clamp(18px, 2.9vw, 23px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.notch {
+  z-index: 4;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.notch div {
+  position: absolute;
+  background: #000;
+}
+
+.inner {
+  position: relative;
+  z-index: 2;
+  min-height: 100lvh;
+  background: var(--color-background);
+  transform-origin: 0 0;
+}
+
+.root[data-on] .inner {
+  position: sticky;
+  top: 0;
+  margin-top: calc(-1 * var(--runway));
+}
+
+.root[data-on]::after {
+  content: "";
+  display: block;
+  height: var(--runway);
+}
+
+/* Fond de l'écran : il déborde de la page quand l'écran est plus large ou plus haut que la fenêtre. */
+.wall {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  background: var(--color-background);
+}
+
+.root:not([data-on]) :is(.wall, .notch) {
+  display: none;
+}
+
+/* Même limite que PHONE_QUERY dans SceneCanvas.tsx. */
+@media (max-width: 599px), (max-height: 499px) {
+  .root {
+    --unit: min(100vw * 0.4245, (100svh - 150px) / 1.06);
+    --name-ratio: 0.2704;
+    --name-x: calc(50% + var(--unit) * 0.0395);
+    --name-y: calc(44svh + var(--unit) * 0.004);
+    --lead-y: calc(44svh + var(--unit) * 0.5 + 40px);
+  }
+}
+
+/* Sans WebGL ou sans JavaScript : ni trajet ni emplacement réservé, le nom puis le métier. */
+.root[data-flat] {
+  --runway: auto;
+}
+
+.root[data-flat] :is(.name, .lead) {
+  position: static;
+  height: auto;
+}
+
+.root[data-flat] :is(.name h1, .lead p) {
+  position: static;
+  text-align: center;
+  transform: none;
+}
+
+.root[data-flat] .name h1 {
+  padding-top: 160px;
+}
+
+.root[data-flat] .lead p {
+  padding-top: var(--space-m);
+}
+
+@media (scripting: none) {
+  .root {
+    --runway: auto;
+  }
+
+  .name,
+  .lead {
+    position: static;
+    height: auto;
+  }
+
+  .name h1,
+  .lead p {
+    position: static;
+    text-align: center;
+    transform: none;
+  }
+
+  .name h1 {
+    padding-top: 160px;
+  }
+
+  .lead p {
+    padding-top: var(--space-m);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root[data-on] .stage > div {
+    transition: none;
+  }
+}
