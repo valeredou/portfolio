@@ -356,3 +356,46 @@ test("transparence réduite : le verre devient opaque", async ({ page }) => {
   const { ratio } = await worstContrast(page);
   expect(ratio).toBeGreaterThan(9); // le gris du contexte, #3c4653, sur du blanc
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`une case répond dès l'appui (mouvement : ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/fr");
+    const link = tile(page, "Stamina");
+    await link.hover();
+    await page.mouse.down();
+    const still = reducedMotion === "reduce";
+    await expect(link).toHaveCSS("scale", still ? "none" : "0.98");
+    await expect(link).toHaveCSS("filter", still ? "opacity(0.7)" : "none");
+    await page.mouse.up();
+    await expect(dialog(page, "Stamina")).toBeVisible();
+  });
+}
+
+test("contraste renforcé : cases et modale ont un bord net", async ({ page }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await page.goto("/fr");
+  await expect(tile(page, "Stamina")).toHaveCSS("border-top-color", "rgb(11, 15, 20)");
+  await expect(tile(page, "Stamina")).toHaveCSS("border-top-style", "solid");
+  await tile(page, "Stamina").click();
+  await expect(dialog(page, "Stamina")).toHaveCSS("border-top-style", "solid");
+});
+
+for (const width of [320, 1280]) {
+  test(`texte agrandi à 200 % : rien ne déborde à ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/fr", "/en", "/fr/projets/mobility-business"]) {
+      await page.goto(path);
+      const size = () =>
+        page.evaluate(() => Number.parseFloat(getComputedStyle(document.body).fontSize));
+      const before = await size();
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(await size()).toBe(before * 2);
+      const overflow = await page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return scrollWidth - clientWidth;
+      });
+      expect(overflow, path).toBe(0);
+    }
+  });
+}

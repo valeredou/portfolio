@@ -77,11 +77,13 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
     radii: uniform("radii"),
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const solid = matchMedia("(prefers-reduced-transparency: reduce)");
+  const solid = matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more)");
 
   let panes: number[][] = []; // centre x, centre y, demi-largeur, demi-hauteur, rayon
   let active = 0;
   let opened = 0;
+  let pressed = false;
+  let press = 0;
   let quality = 1;
   let slowFrames = 0;
   let last = 0;
@@ -130,12 +132,17 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
       }
       distance = Math.max(distance, Math.abs(target[i] - side.x), Math.abs(side.v) * 0.05);
     });
+    // 22 px : la plus petite marge du panneau. Le texte apparaît dès qu'il tient dans le verre.
     for (const dialog of dialogs) {
-      dialog.toggleAttribute("data-ready", dialog === panel && distance < 14);
+      dialog.toggleAttribute("data-ready", dialog === panel && distance < 22);
     }
     const openGoal = panel ? 1 : 0;
     opened += (openGoal - opened) * ease(13);
     if (Math.abs(openGoal - opened) < 0.003) opened = openGoal;
+    const pressGoal = pressed && !panel && !still.matches ? 1 : 0;
+    press += (pressGoal - press) * ease(30);
+    if (Math.abs(pressGoal - press) < 0.01) press = pressGoal;
+    const scale = 1 - 0.02 * press; // comme :active dans globals.css
     hue.forEach((channel, i) => {
       hue[i] += (hues[active][i] - channel) * ease(9);
     });
@@ -162,7 +169,19 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
     gl.uniform1f(u.dpr, ratio);
     gl.uniform1f(u.open, opened);
     const raised = 2 * (1 - opened);
-    gl.uniform4f(u.lens, lens[0].x, lens[1].x, lens[2].x + raised, lens[3].x + raised);
+    gl.uniform4f(
+      u.lens,
+      lens[0].x,
+      lens[1].x,
+      (lens[2].x + raised) * scale,
+      (lens[3].x + raised) * scale,
+    );
+    gl.uniform4fv(
+      u.panes,
+      panes.flatMap(([x, y, w, h], i) =>
+        i === active ? [x, y, w * scale, h * scale] : [x, y, w, h],
+      ),
+    );
     gl.uniform1f(u.lrad, lens[4].x + raised);
     gl.uniform3fv(
       u.hue,
@@ -171,7 +190,7 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
     gl.uniform1f(u.solid, solid.matches ? 1 : 0);
     gl.uniform1f(u.flow, panel ? 0 : Math.min(Math.hypot(lens[0].v, lens[1].v) / 900, 1));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return distance > 0.05 || opened !== openGoal || fade > 0.004;
+    return distance > 0.05 || opened !== openGoal || press !== pressGoal || fade > 0.004;
   };
 
   // Rien ne tourne au repos : la boucle s'arrête dès que plus rien ne bouge.
@@ -194,10 +213,6 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
 
   const fit = () => {
     panes = paneElements.map((element) => [...rect(element), radius(element)]);
-    gl.uniform4fv(
-      u.panes,
-      panes.flatMap((pane) => pane.slice(0, 4)),
-    );
     gl.uniform1fv(
       u.radii,
       panes.map((pane) => pane[4]),
@@ -227,6 +242,13 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
   addEventListener("scroll", wake, { passive: true, signal });
   addEventListener("resize", fit, { signal });
   canvas.addEventListener("webglcontextlost", () => listeners.abort(), { signal });
+  const release = () => {
+    if (!pressed) return;
+    pressed = false;
+    wake();
+  };
+  addEventListener("pointerup", release, { signal });
+  addEventListener("pointercancel", release, { signal });
   paneElements.forEach((element, i) => {
     const activate = () => {
       active = i;
@@ -234,5 +256,13 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
     };
     element.addEventListener("pointerenter", activate, { signal });
     element.addEventListener("focus", activate, { signal });
+    element.addEventListener(
+      "pointerdown",
+      ({ button }) => {
+        pressed = button === 0;
+        activate();
+      },
+      { signal },
+    );
   });
 }

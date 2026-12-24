@@ -24,8 +24,10 @@
   text-decoration: none;
 }
 
-.projects a:hover {
-  background: #fff;
+@media (hover: hover) {
+  .projects a:hover {
+    background: #fff;
+  }
 }
 
 [data-glass] .projects a {
@@ -37,7 +39,7 @@
 }
 
 .projects h3 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   line-height: 1.12;
   letter-spacing: -0.022em;
 }
@@ -46,7 +48,6 @@
   margin-top: 5px;
   font-size: var(--text-s);
   line-height: 1.35;
-  letter-spacing: -0.008em;
   text-wrap: balance;
 }
 
@@ -71,6 +72,35 @@
   color: inherit;
   background: #fff;
   box-shadow: 0 24px 60px rgb(20 28 40 / 24%);
+  /* Sans verre, le panneau entre et sort par le même fondu. */
+  transition:
+    opacity 0.18s,
+    scale 0.18s ease-out,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+
+.dialog:not([open]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog:not([open]) {
+    scale: 0.96;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      scale: 0.96;
+    }
+  }
 }
 
 .dialog::backdrop {
@@ -102,18 +132,30 @@
   border: 0;
   border-radius: 50%;
   color: inherit;
-  background: rgb(11 15 20 / 7%);
+  /* Le texte défile dessous : le flou garde la croix lisible. */
+  background: rgb(236 238 240 / 80%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   cursor: pointer;
 }
 
-.close:hover {
-  background: rgb(11 15 20 / 13%);
+@media (hover: hover) {
+  .close:hover {
+    background: rgb(222 225 229 / 90%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .close {
+    background: #eceef0;
+  }
 }
 
 /* Le verre dessiné sous la modale devient le panneau : le contenu apparaît quand il est en place. */
 [data-glass] .dialog {
   background: none;
   box-shadow: none;
+  transition: none;
 }
 
 [data-glass] .dialog > * {
@@ -122,10 +164,12 @@
 
 [data-glass] .dialog[data-ready] > * {
   opacity: 1;
-  transition: opacity 0.22s;
+  transition:
+    opacity 0.18s,
+    scale 0.1s ease-out;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .projects {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(136px, auto);
@@ -142,11 +186,5 @@
 
   .dialog {
     width: calc(100% - 20px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-glass] .dialog[data-ready] > * {
-    transition: none;
   }
 }

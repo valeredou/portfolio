@@ -8,7 +8,9 @@
 /* Sous la modale, il ne reste que le fond. */
 .main > .intro,
 .main > section > * {
-  transition: opacity 0.18s;
+  transition:
+    opacity 0.18s,
+    scale 0.1s ease-out;
 }
 
 .main:has(dialog[open]) > .intro,
@@ -31,7 +33,7 @@
 
 .intro p {
   margin-top: var(--space-m);
-  font-size: clamp(18px, 2.9vw, 23px);
+  font-size: clamp(1.125rem, 2.9vw, 1.4375rem);
   line-height: 1.35;
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -51,6 +53,12 @@
   letter-spacing: -0.045em;
 }
 
+/* Un mot trop long se coupe quand le texte est très agrandi. */
+.path,
+.reach {
+  overflow-wrap: anywhere;
+}
+
 .path {
   display: grid;
   gap: 28px;
@@ -63,7 +71,7 @@
 }
 
 .path h3 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.12;
   letter-spacing: -0.022em;
 }
@@ -87,8 +95,10 @@
   text-decoration: none;
 }
 
-.cta:hover {
-  background: #fff;
+@media (hover: hover) {
+  .cta:hover {
+    background: #fff;
+  }
 }
 
 .main[data-glass] .cta {
@@ -120,7 +130,7 @@
   padding: 10px 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .intro {
     padding-top: 120px;
   }
@@ -131,12 +141,5 @@
 
   .cta {
     padding: 0 26px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main > .intro,
-  .main > section > * {
-    transition: none;
   }
 }
