@@ -22,6 +22,7 @@
   --space-section: 130px;
   --gutter: 24px;
   --page-width: 1200px;
+  --scroll-offset: 84px;
 
   --radius-s: 14px;
   --radius-m: 30px;
@@ -48,7 +49,25 @@
 
 html {
   /* Le menu reste en haut de l'écran : il ne doit masquer ni un titre visé ni un élément au focus. */
-  scroll-padding-top: 84px;
+  scroll-padding-top: var(--scroll-offset);
+}
+
+/* La page ne défile pas sous une modale, et garde sa largeur sans la barre de défilement. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --color-panel: #fff;
+  }
 }
 
 body {

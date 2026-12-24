@@ -73,6 +73,7 @@ export const en: Content = {
     tech: "Technologies",
     visit: "Visit the site",
     similar: "Have a similar project?",
+    close: "Close",
   },
   path: [
     {

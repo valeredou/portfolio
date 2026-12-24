@@ -1,0 +1,152 @@
+.projects {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: minmax(clamp(150px, 17vw, 210px), auto);
+  gap: var(--space-s);
+}
+
+.projects li:nth-child(1) {
+  grid-area: 1 / 1 / 3 / 3;
+}
+
+.projects li:nth-child(2) {
+  grid-area: 1 / 3 / 3 / 4;
+}
+
+.projects a {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 20px;
+  border-radius: var(--radius-m);
+  background: var(--color-panel);
+  text-decoration: none;
+}
+
+.projects a:hover {
+  background: #fff;
+}
+
+[data-glass] .projects a {
+  background: none;
+}
+
+.projects a:focus-visible {
+  outline-offset: -5px;
+}
+
+.projects h3 {
+  font-size: 19px;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+.projects p {
+  margin-top: 5px;
+  font-size: var(--text-s);
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+.projects li:nth-child(1) h3 {
+  font-size: var(--text-card);
+  letter-spacing: -0.038em;
+}
+
+.projects li:nth-child(1) p {
+  max-width: 26ch;
+  font-size: var(--text-m);
+}
+
+.dialog {
+  width: min(680px, 100% - 56px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(20 28 40 / 24%);
+}
+
+.dialog::backdrop {
+  background: none;
+}
+
+.scroll {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.scroll img {
+  aspect-ratio: 1918 / 800;
+  object-fit: cover;
+  object-position: top;
+}
+
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: rgb(11 15 20 / 7%);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgb(11 15 20 / 13%);
+}
+
+/* Le verre dessiné sous la modale devient le panneau : le contenu apparaît quand il est en place. */
+[data-glass] .dialog {
+  background: none;
+  box-shadow: none;
+}
+
+[data-glass] .dialog > * {
+  opacity: 0;
+}
+
+[data-glass] .dialog[data-ready] > * {
+  opacity: 1;
+  transition: opacity 0.22s;
+}
+
+@media (max-width: 600px) {
+  .projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(136px, auto);
+    gap: 12px;
+  }
+
+  .projects li:nth-child(2) {
+    grid-area: 3 / 1 / 5 / 2;
+  }
+
+  .projects a {
+    padding: 18px;
+  }
+
+  .dialog {
+    width: calc(100% - 20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-glass] .dialog[data-ready] > * {
+    transition: none;
+  }
+}

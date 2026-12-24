@@ -1,0 +1,232 @@
+import { fragmentShader, vertexShader } from "./shader";
+
+const hues = [
+  [0.98, 0.74, 0.56],
+  [0.6, 0.84, 0.71],
+  [0.6, 0.74, 0.96],
+  [0.96, 0.83, 0.5],
+  [0.96, 0.68, 0.73],
+];
+/** Marge dessinée au-dessus et au-dessous de l'écran : le défilement n'attend pas le dessin. */
+const overscan = 110;
+
+async function createProgram(gl: WebGL2RenderingContext, fragment: string) {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertexShader],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  // La première compilation prend plusieurs centaines de millisecondes : elle ne doit pas bloquer la page.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+    if (gl.isContextLost()) return null;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(program));
+  return null;
+}
+
+/**
+ * Dessine le quadrillage et le verre derrière le contenu du parent du canvas :
+ * `data-pane` marque une case en verre, `data-calm` un texte posé sur le quadrillage,
+ * et un `<dialog>` ouvert devient le panneau vers lequel le verre actif grandit.
+ * Le parent porte `data-glass` tant que le verre est dessiné ; sans lui, le CSS affiche des panneaux clairs.
+ * `signal` arrête tout. Si le dessin est impossible, la page garde ses panneaux clairs.
+ */
+export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSignal) {
+  const container = canvas.parentElement;
+  if (!container || matchMedia("(forced-colors: active)").matches) return;
+  const paneElements = [...container.querySelectorAll<HTMLElement>("[data-pane]")];
+  const calmElements = [...container.querySelectorAll<HTMLElement>("[data-calm]")];
+  const dialogs = [...container.querySelectorAll("dialog")];
+  // Sans carte graphique, le dessin ralentirait tout l'appareil : les panneaux clairs valent mieux.
+  const gl = canvas.getContext("webgl2", { antialias: false, failIfMajorPerformanceCaveat: true });
+  const program =
+    gl && (await createProgram(gl, fragmentShader(paneElements.length, calmElements.length)));
+  if (!gl || !program || unmounted.aborted) return;
+  // biome-ignore lint/correctness/useHookAtTopLevel: useProgram vient de WebGL, pas de React
+  gl.useProgram(program);
+
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const u = {
+    res: uniform("res"),
+    org: uniform("org"),
+    dpr: uniform("dpr"),
+    open: uniform("open"),
+    lens: uniform("lens"),
+    lrad: uniform("lrad"),
+    calm: uniform("calm"),
+    hue: uniform("hue"),
+    solid: uniform("solid"),
+    flow: uniform("flow"),
+    panes: uniform("panes"),
+    radii: uniform("radii"),
+  };
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const solid = matchMedia("(prefers-reduced-transparency: reduce)");
+
+  let panes: number[][] = []; // centre x, centre y, demi-largeur, demi-hauteur, rayon
+  let active = 0;
+  let opened = 0;
+  let quality = 1;
+  let slowFrames = 0;
+  let last = 0;
+  let request = 0;
+  const lens = [0, 0, 0, 0, 0].map((x) => ({ x, v: 0 }));
+  const hue = [...hues[0]];
+
+  const radius = (element: HTMLElement) =>
+    Number.parseFloat(getComputedStyle(element).borderTopLeftRadius);
+  // offsetLeft plutôt que getBoundingClientRect : juste même si le conteneur est transformé en 3D.
+  const rect = (element: HTMLElement) => {
+    const w = element.offsetWidth / 2;
+    const h = element.offsetHeight / 2;
+    return [element.offsetLeft + w, element.offsetTop + h, w, h];
+  };
+
+  const goal = () => {
+    const panel = dialogs.find((dialog) => dialog.open);
+    if (!panel) return { panel, target: panes[active] };
+    const from = container.getBoundingClientRect();
+    const { left, top, width, height } = panel.getBoundingClientRect();
+    const target = [
+      left - from.left + width / 2,
+      top - from.top + height / 2,
+      width / 2,
+      height / 2,
+      radius(panel),
+    ];
+    return { panel, target };
+  };
+
+  /** Dessine une image, `dt` secondes après la précédente. Vrai s'il reste du mouvement. */
+  const draw = (dt: number) => {
+    const ease = (speed: number) => (still.matches ? 1 : 1 - Math.exp(-dt * speed));
+    const { panel, target } = goal();
+    let distance = 0;
+    const steps = Math.ceil(dt / 0.01); // pas courts : le ressort reste stable et garde sa durée à 5 images par seconde
+    lens.forEach((side, i) => {
+      if (still.matches) {
+        side.x = target[i];
+        side.v = 0;
+      }
+      for (let step = 0; step < steps; step++) {
+        side.v += (((target[i] - side.x) * 260 - side.v * 32.5) * dt) / steps;
+        side.x += (side.v * dt) / steps;
+      }
+      distance = Math.max(distance, Math.abs(target[i] - side.x), Math.abs(side.v) * 0.05);
+    });
+    for (const dialog of dialogs) {
+      dialog.toggleAttribute("data-ready", dialog === panel && distance < 14);
+    }
+    const openGoal = panel ? 1 : 0;
+    opened += (openGoal - opened) * ease(13);
+    if (Math.abs(openGoal - opened) < 0.003) opened = openGoal;
+    hue.forEach((channel, i) => {
+      hue[i] += (hues[active][i] - channel) * ease(9);
+    });
+    // D'une teinte à l'autre, la couleur passe par le blanc.
+    const fade = Math.min(1, Math.hypot(...hue.map((c, i) => hues[active][i] - c)) * 1.3);
+
+    const ratio = Math.max(1, Math.min(devicePixelRatio, 2) * quality);
+    const width = container.clientWidth;
+    const height = Math.min(innerHeight + overscan * 2, container.clientHeight);
+    const above = Math.round(-container.getBoundingClientRect().top) - overscan;
+    const top = Math.min(Math.max(above, 0), container.clientHeight - height);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      canvas.style.height = `${height}px`;
+    }
+    canvas.style.transform = `translateY(${top}px)`;
+
+    gl.viewport(0, 0, pixelWidth, pixelHeight);
+    gl.uniform2f(u.res, width, height);
+    gl.uniform2f(u.org, 0, top);
+    gl.uniform1f(u.dpr, ratio);
+    gl.uniform1f(u.open, opened);
+    const raised = 2 * (1 - opened);
+    gl.uniform4f(u.lens, lens[0].x, lens[1].x, lens[2].x + raised, lens[3].x + raised);
+    gl.uniform1f(u.lrad, lens[4].x + raised);
+    gl.uniform3fv(
+      u.hue,
+      hue.map((c) => c + (1 - c) * fade),
+    );
+    gl.uniform1f(u.solid, solid.matches ? 1 : 0);
+    gl.uniform1f(u.flow, panel ? 0 : Math.min(Math.hypot(lens[0].v, lens[1].v) / 900, 1));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return distance > 0.05 || opened !== openGoal || fade > 0.004;
+  };
+
+  // Rien ne tourne au repos : la boucle s'arrête dès que plus rien ne bouge.
+  const tick = (now: number) => {
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    request = draw(Math.min(elapsed / 1000, 0.3)) ? requestAnimationFrame(tick) : 0;
+    // Appareil trop lent : moins de pixels, même mouvement.
+    slowFrames = elapsed > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames > 14 && quality > 0.5) {
+      quality *= 0.75;
+      slowFrames = 0;
+    }
+  };
+  const wake = () => {
+    if (request) return;
+    last = performance.now();
+    request = requestAnimationFrame(tick);
+  };
+
+  const fit = () => {
+    panes = paneElements.map((element) => [...rect(element), radius(element)]);
+    gl.uniform4fv(
+      u.panes,
+      panes.flatMap((pane) => pane.slice(0, 4)),
+    );
+    gl.uniform1fv(
+      u.radii,
+      panes.map((pane) => pane[4]),
+    );
+    gl.uniform4fv(u.calm, calmElements.flatMap(rect));
+    goal().target.forEach((x, i) => {
+      lens[i] = { x, v: 0 };
+    });
+    draw(0);
+  };
+
+  // Ouvrir ou fermer un <dialog> change sa taille : l'observateur suffit à lancer le mouvement.
+  const observer = new ResizeObserver((entries) =>
+    entries.some(({ target }) => target === container) ? fit() : wake(),
+  );
+  const listeners = new AbortController();
+  const signal = AbortSignal.any([unmounted, listeners.signal]);
+  signal.addEventListener("abort", () => {
+    observer.disconnect();
+    cancelAnimationFrame(request);
+    delete container.dataset.glass;
+  });
+
+  container.dataset.glass = "";
+  fit();
+  for (const element of [container, ...dialogs]) observer.observe(element);
+  addEventListener("scroll", wake, { passive: true, signal });
+  addEventListener("resize", fit, { signal });
+  canvas.addEventListener("webglcontextlost", () => listeners.abort(), { signal });
+  paneElements.forEach((element, i) => {
+    const activate = () => {
+      active = i;
+      wake();
+    };
+    element.addEventListener("pointerenter", activate, { signal });
+    element.addEventListener("focus", activate, { signal });
+  });
+}

@@ -1,7 +1,19 @@
+/* Sur toute la largeur, car le verre se dessine derrière ; la marge centre le contenu. */
 .main {
-  max-width: var(--page-width);
-  margin: 0 auto;
-  padding: 0 var(--gutter) 60px;
+  position: relative;
+  isolation: isolate;
+  padding: 0 max(var(--gutter), 50% - var(--page-width) / 2) 60px;
+}
+
+/* Sous la modale, il ne reste que le fond. */
+.main > .intro,
+.main > section > * {
+  transition: opacity 0.18s;
+}
+
+.main:has(dialog[open]) > .intro,
+.main:has(dialog[open]) > section > :not(dialog) {
+  opacity: 0;
 }
 
 .intro {
@@ -10,6 +22,8 @@
 }
 
 .intro h1 {
+  width: fit-content;
+  margin-inline: auto;
   font-size: var(--text-name);
   line-height: 1;
   letter-spacing: -0.05em;
@@ -25,71 +39,16 @@
 
 .main section {
   padding-top: var(--space-section);
+  /* Depuis le menu, le titre arrive à 100 px du haut, sous le menu. */
+  scroll-margin-top: calc(100px - var(--scroll-offset) - var(--space-section));
 }
 
-.main h2 {
+.main > section > h2 {
+  width: fit-content;
   margin-bottom: 30px;
   font-size: var(--text-section);
   line-height: 1;
   letter-spacing: -0.045em;
-}
-
-.projects {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: minmax(clamp(150px, 17vw, 210px), auto);
-  gap: var(--space-s);
-}
-
-.projects li:nth-child(1) {
-  grid-area: 1 / 1 / 3 / 3;
-}
-
-.projects li:nth-child(2) {
-  grid-area: 1 / 3 / 3 / 4;
-}
-
-.projects a {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: 100%;
-  padding: 20px;
-  border-radius: var(--radius-m);
-  background: var(--color-panel);
-  text-decoration: none;
-}
-
-.projects a:hover {
-  background: #fff;
-}
-
-.projects a:focus-visible {
-  outline-offset: -5px;
-}
-
-.projects h3 {
-  font-size: 19px;
-  line-height: 1.12;
-  letter-spacing: -0.022em;
-}
-
-.projects p {
-  margin-top: 5px;
-  font-size: var(--text-s);
-  line-height: 1.35;
-  letter-spacing: -0.008em;
-  text-wrap: balance;
-}
-
-.projects li:nth-child(1) h3 {
-  font-size: var(--text-card);
-  letter-spacing: -0.038em;
-}
-
-.projects li:nth-child(1) p {
-  max-width: 26ch;
-  font-size: var(--text-m);
 }
 
 .path {
@@ -105,6 +64,7 @@
 
 .path h3 {
   font-size: 21px;
+  line-height: 1.12;
   letter-spacing: -0.022em;
 }
 
@@ -118,7 +78,6 @@
   justify-content: space-between;
   gap: var(--space-s);
   min-height: 92px;
-  margin-top: var(--space-m);
   padding: 0 32px;
   border-radius: 46px;
   background: var(--color-panel);
@@ -132,8 +91,21 @@
   background: #fff;
 }
 
+.main[data-glass] .cta {
+  background: none;
+}
+
+.cta:focus-visible {
+  outline-offset: -5px;
+}
+
 .cta svg {
   flex: none;
+}
+
+.reach {
+  width: fit-content;
+  margin-top: 28px;
 }
 
 .links {
@@ -153,25 +125,18 @@
     padding-top: 120px;
   }
 
-  .projects {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(136px, auto);
-    gap: 12px;
-  }
-
-  .projects li:nth-child(2) {
-    grid-area: 3 / 1 / 5 / 2;
-  }
-
-  .projects a {
-    padding: 18px;
-  }
-
   .path li {
     grid-template-columns: 1fr;
   }
 
   .cta {
     padding: 0 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > .intro,
+  .main > section > * {
+    transition: none;
   }
 }

@@ -9,7 +9,7 @@ export function generateStaticParams() {
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   return (
-    <html lang={(await params).lang}>
+    <html lang={(await params).lang} data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );
