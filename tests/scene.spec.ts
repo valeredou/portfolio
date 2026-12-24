@@ -22,13 +22,25 @@ const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws:
 
 /**
  * Place du nom, mesurée sur une lettre du milieu : le cadre entier d'un texte incliné se décale avec sa largeur,
- * donc avec la police de la machine. `firstFrame` : attend la première image de la scène.
+ * donc avec la police de la machine. `firstFrame` : attend la première image de la scène, rendue lente à venir.
  */
 const center = (page: Page, firstFrame = false) =>
   title(page).evaluate(async (name, wait) => {
     if (wait) {
-      while (!document.querySelector("[data-on]")) await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
+      const root = document.querySelector("[data-part=stage]")?.parentElement as HTMLElement;
+      const change = (element: Element, attribute: string) =>
+        new Promise<void>((resolve) => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(element, { attributeFilter: [attribute] });
+        });
+      const placed = change(name.parentElement as HTMLElement, "style");
+      await change(root, "data-on");
+      const start = performance.now();
+      while (performance.now() - start < 2000);
+      await placed;
     }
     const text = name.firstChild as Text;
     const letter = document.createRange();

@@ -90,7 +90,8 @@ function Rig({
   const motion = useRef({
     started: false,
     travel: 0,
-    arrivalStart: 0,
+    /** Sans valeur jusqu'à la première image : sur une machine lente, elle montrerait l'ouverture déjà avancée. */
+    arrivalStart: 0 as number | null,
     layout: null as Layout | null,
     runway: 1,
     reduced: false,
@@ -172,7 +173,7 @@ function Rig({
       if (motion.started || (scrollY > 0 && !inside)) return;
       motion.started = true;
       motion.travel = inside ? 1 : 0;
-      motion.arrivalStart = arrived.current || inside ? 0 : performance.now();
+      motion.arrivalStart = arrived.current || inside ? 0 : null;
       arrived.current = true;
       performance.mark("scene-start");
       parts.root.dataset.on = "";
@@ -291,6 +292,7 @@ function Rig({
       return;
     }
 
+    motion.arrivalStart ??= now;
     const progress = motion.reduced
       ? 1
       : Math.min(Math.max((now - motion.arrivalStart - ARRIVAL_DELAY) / ARRIVAL_DURATION, 0), 1);
