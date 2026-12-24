@@ -11,15 +11,20 @@ const sites = [
 // Un test à la fois dans ce fichier : dessiné par le processeur, le verre occupe déjà tous les cœurs.
 test.describe.configure({ mode: "default" });
 
-/** Impose le verre, même dessiné par le processeur comme dans la CI, ou simule un navigateur sans WebGL. */
+/** Impose le verre en se faisant passer pour une carte graphique, ou simule un navigateur sans WebGL. */
 async function setGlass(page: Page, enabled: boolean) {
+  // Petit écran : dans la CI, c'est le processeur qui dessine.
+  await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript((enabled) => {
     const { getContext } = HTMLCanvasElement.prototype;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
       if (type !== "webgl2") return getContext.call(this, type);
       return enabled ? getContext.call(this, type, { antialias: false }) : null;
     } as typeof getContext;
-    const { drawArrays } = WebGL2RenderingContext.prototype;
+    const { drawArrays, getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === 0x9246 ? "GPU" : getParameter.call(this, name); // UNMASKED_RENDERER_WEBGL
+    };
     Object.assign(window, { draws: 0 });
     WebGL2RenderingContext.prototype.drawArrays = function (...args) {
       (window as unknown as { draws: number }).draws++;
@@ -33,6 +38,7 @@ const draws = (page: Page) =>
 
 /** Attend que le dessin s'arrête, et rend le nombre d'images dessinées. */
 async function settled(page: Page) {
+  await expect(page.locator("main[data-glass]")).toHaveCount(1);
   let before = -1;
   await expect
     .poll(
@@ -42,7 +48,7 @@ async function settled(page: Page) {
         before = now;
         return same;
       },
-      { intervals: [300] },
+      { intervals: [300], timeout: 20_000 },
     )
     .toBe(true);
   return before;
@@ -55,7 +61,8 @@ for (const glass of [true, false]) {
   test.describe(glass ? "en verre" : "sans WebGL", () => {
     test.beforeEach(({ page }) => setGlass(page, glass));
 
-    for (const { home, projects, content } of sites) {
+    // Le verre ne dépend pas de la langue.
+    for (const { home, projects, content } of glass ? sites.slice(0, 1) : sites) {
       test(`${home} : au clavier, la modale s'ouvre, garde le focus et le rend`, async ({
         page,
       }) => {
@@ -200,6 +207,21 @@ test("« Un projet similaire ? » mène à Contact sans recharger la page", asyn
   expect(await page.evaluate(() => "samePage" in window)).toBe(true);
 });
 
+test("sans carte graphique, le site garde ses panneaux clairs", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      const software = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)";
+      if (name === 0x9246) document.documentElement.dataset.asked = "";
+      return name === 0x9246 ? software : getParameter.call(this, name);
+    };
+  });
+  await page.goto("/fr");
+  await expect(page.locator("html[data-asked]")).toHaveCount(1);
+  await expect(page.locator("main[data-glass]")).toHaveCount(0);
+  await expect(page.locator("canvas")).toBeHidden();
+});
+
 test("rien n'est dessiné au repos, ni quand la souris bouge dans une case", async ({ page }) => {
   await setGlass(page, true);
   await page.goto("/fr");
@@ -294,7 +316,7 @@ for (const width of [390, 1440]) {
   test(`contraste d'au moins 4,5 sur le verre et le quadrillage à ${width} px`, async ({
     page,
   }) => {
-    test.slow();
+    test.setTimeout(180_000);
     await setGlass(page, true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 900 });

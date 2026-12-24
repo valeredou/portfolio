@@ -10,6 +10,13 @@ const hues = [
 /** Marge dessinée au-dessus et au-dessous de l'écran : le défilement n'attend pas le dessin. */
 const overscan = 110;
 
+/** Vrai si le processeur dessine à la place d'une carte graphique : la page deviendrait inutilisable. */
+function isSoftware(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+}
+
 async function createProgram(gl: WebGL2RenderingContext, fragment: string) {
   const program = gl.createProgram();
   for (const [type, source] of [
@@ -47,11 +54,10 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
   const paneElements = [...container.querySelectorAll<HTMLElement>("[data-pane]")];
   const calmElements = [...container.querySelectorAll<HTMLElement>("[data-calm]")];
   const dialogs = [...container.querySelectorAll("dialog")];
-  // Sans carte graphique, le dessin ralentirait tout l'appareil : les panneaux clairs valent mieux.
   const gl = canvas.getContext("webgl2", { antialias: false, failIfMajorPerformanceCaveat: true });
-  const program =
-    gl && (await createProgram(gl, fragmentShader(paneElements.length, calmElements.length)));
-  if (!gl || !program || unmounted.aborted) return;
+  if (!gl || isSoftware(gl)) return;
+  const program = await createProgram(gl, fragmentShader(paneElements.length, calmElements.length));
+  if (!program || unmounted.aborted) return;
   // biome-ignore lint/correctness/useHookAtTopLevel: useProgram vient de WebGL, pas de React
   gl.useProgram(program);
 
