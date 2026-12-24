@@ -1,0 +1,102 @@
+// Le français fait foi : sa structure définit ce que chaque traduction doit contenir (voir index.ts).
+export const fr = {
+  title: "Valère Douillé, développeur front-end freelance",
+  job: "Développeur front-end freelance.",
+  tagline: "Des interfaces qui ont du relief.",
+  skipLink: "Aller au contenu",
+  mainNav: "Navigation principale",
+  // `id` sert d'ancre (/fr#projets) et, pour les projets, de segment d'adresse (/fr/projets/stamina).
+  sections: {
+    projects: { id: "projets", title: "Projets" },
+    path: { id: "parcours", title: "Parcours" },
+    contact: { id: "contact", title: "Contact" },
+  },
+  projects: {
+    "mobility-business": {
+      name: "Mobility Business",
+      teaser: "Le portail de mobilité des entreprises, pour TotalEnergies",
+      context: "TotalEnergies, depuis décembre 2024",
+      summary:
+        "Le portail où les entreprises gèrent leurs cartes, leurs badges et leur flotte, et suivent leurs dépenses de mobilité.",
+      work: [
+        "Refonte du parcours de commande de cartes, avec une bibliothèque de génération de formulaires.",
+        "Champ de recherche accessible pour le Design System, entièrement utilisable au clavier.",
+        "Refonte de la facturation et des exports de transactions.",
+        "Mises en ligne progressives, tests automatisés et suivi en production.",
+      ],
+      role: "Frontend Software Engineer, freelance",
+    },
+    stamina: {
+      name: "Stamina",
+      teaser: "Courir entre amis dans un monde en 3D",
+      context: "Projet personnel, en cours",
+      summary:
+        "Une application iOS de course à pied où des amis s'affrontent, seuls ou en groupe, dans un monde en 3D.",
+      work: [
+        "Développement de l'application mobile avec React Native et Expo.",
+        "Exploration de la 3D interactive sur téléphone avec React Three Fiber.",
+        "Un flux de travail assisté par IA pour cadrer et documenter chaque fonctionnalité.",
+      ],
+      role: "Conception et développement",
+    },
+    reconomia: {
+      name: "Reconomia",
+      teaser: "Deux applis mobiles",
+      context: "Groupe Boulanger, février à août 2024",
+      summary:
+        "Deux applications mobiles pour redonner une seconde vie à l'électroménager, de l'évaluation en entrepôt au reconditionnement.",
+      work: [
+        "Architecture et développement complet de l'application Artisan, à partir des maquettes Figma.",
+        "Refonte de la gestion d'état de l'application Qualification.",
+        "Scan de QR code pour identifier le produit à évaluer.",
+      ],
+      role: "Développeur front-end, freelance",
+    },
+    "e-survey": {
+      name: "e-survey",
+      teaser: "Créer ses enquêtes",
+      context: "MIS Group, environ deux ans",
+      summary:
+        "Une plateforme pour créer des enquêtes sur mesure, les proposer à un panel et suivre les réponses.",
+      work: [
+        "Création de l'interface de conception d'enquêtes, dont j'étais le seul développeur front-end.",
+        "Conception des échanges avec l'API dédiée.",
+        "Suivi des réponses avec gestion automatique des quotas.",
+      ],
+      role: "Développeur front-end",
+      url: "https://www.e-survey.io/fr/",
+      imageAlt:
+        "L'éditeur de questionnaire d'e-survey : le plan à gauche, les sections et questions à droite",
+    },
+  },
+  projectPage: {
+    work: "Ce que j'ai fait",
+    role: "Mon rôle",
+    tech: "Technologies",
+    visit: "Voir le site",
+    similar: "Un projet similaire ?",
+  },
+  path: [
+    {
+      dates: "Depuis décembre 2024",
+      company: "TotalEnergies, via WayKonect",
+      text: "Mobility Business, le portail de mobilité des entreprises",
+    },
+    {
+      dates: "Février à août 2024",
+      company: "Groupe Boulanger",
+      text: "Reconomia, deux applications mobiles",
+    },
+    { dates: "2023", company: "Freelance", text: "Je me mets à mon compte, à Lille" },
+    {
+      dates: "Avant 2023",
+      company: "MIS Group",
+      text: "Plus de cinq ans, dont environ deux sur e\u2011survey",
+    },
+  ],
+  contact: {
+    cta: "Parlons de votre projet",
+    context: "Freelance, basé à Lille",
+    text: "Décrivez-moi votre besoin en quelques lignes, je vous réponds par e-mail.",
+  },
+} as const;
