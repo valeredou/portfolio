@@ -264,7 +264,8 @@ function Rig({
     if (!motion.started || !parts || !layout || !("on" in parts.root.dataset)) return;
 
     const now = performance.now();
-    const elapsed = now - motion.lastFrame;
+    // Temps réel, sans plafond : sur une machine lente, la scène rejoint la page en autant de temps.
+    const elapsed = motion.lastFrame ? now - motion.lastFrame : 16;
     motion.lastFrame = now;
 
     const y = Math.max(scrollY, 0);
@@ -272,7 +273,7 @@ function Rig({
     if (motion.reduced) goal = Math.round(goal);
     const wasInside = motion.travel === 1;
     if (motion.reduced) motion.travel = goal;
-    else motion.travel += (goal - motion.travel) * (1 - Math.exp(-Math.min(elapsed, 34) * 0.014));
+    else motion.travel += (goal - motion.travel) * (1 - Math.exp(-elapsed * 0.014));
     if (Math.abs(goal - motion.travel) < 0.0008) motion.travel = goal;
     const { travel } = motion;
 

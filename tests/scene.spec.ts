@@ -20,21 +20,36 @@ const runway = (page: Page) =>
 const scrollPage = (page: Page, y: number) => page.evaluate((top) => scrollTo(0, top), y);
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws: number }).draws);
 
-async function center(page: Page) {
-  const box = await title(page).boundingBox();
-  if (!box) throw new Error("nom invisible");
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
+/**
+ * Place du nom, mesurée sur une lettre du milieu : le cadre entier d'un texte incliné se décale avec sa largeur,
+ * donc avec la police de la machine. `firstFrame` : attend la première image de la scène.
+ */
+const center = (page: Page, firstFrame = false) =>
+  title(page).evaluate(async (name, wait) => {
+    if (wait) {
+      while (!document.querySelector("[data-on]")) await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
+    const text = name.firstChild as Text;
+    const letter = document.createRange();
+    letter.setStart(text, text.length / 2);
+    letter.setEnd(text, text.length / 2 + 1);
+    const { x, y, width, height } = letter.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  }, firstFrame);
 
 /** Attend que la scène soit installée et que plus rien ne se dessine. */
 async function settle(page: Page) {
   await expect(page.locator("[data-on]")).toBeAttached({ timeout: 30_000 });
   await expect(async () => {
     const before = await draws(page);
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
+    // Cinq images et non une durée : sans carte graphique, une seule image peut prendre une demi-seconde.
+    await page.evaluate(async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    });
     expect(before).toBeGreaterThan(0);
     expect(await draws(page)).toBe(before);
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 60_000 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -86,21 +101,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await expect(page.getByRole("link", { name: "Projets" })).toBeInViewport({ ratio: 1 });
       const before = await center(page);
 
-      // Position du nom à la première image de la scène.
-      const start = title(page).evaluate(
-        (name) =>
-          new Promise<{ x: number; y: number }>((resolve) => {
-            const look = () => {
-              if (document.querySelector("[data-on]")) requestAnimationFrame(measure);
-              else requestAnimationFrame(look);
-            };
-            const measure = () => {
-              const { x, y, width, height } = name.getBoundingClientRect();
-              resolve({ x: x + width / 2, y: y + height / 2 });
-            };
-            look();
-          }),
-      );
+      const start = center(page, true);
       release();
       const { x, y } = await start;
       expect(Math.hypot(x - before.x, y - before.y)).toBeLessThan(1);
@@ -108,7 +109,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       // Ensuite il ne fait que s'incliner sur place.
       await settle(page);
       const after = await center(page);
-      expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(10);
+      expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(4);
       await expect(job(page)).toBeInViewport({ ratio: 1 });
     });
 
@@ -132,7 +133,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
 
       const count = await draws(page);
       await scrollPage(page, end + 200);
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+      await settle(page);
       expect(await draws(page)).toBe(count);
       // Défilement normal : 200 px demandés, 200 px parcourus.
       const after = await firstBlock(page).boundingBox();
@@ -160,7 +161,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await page.goto(path);
       await settle(page);
       const { x, y } = await center(page);
-      await page.mouse.dblclick(x + 40, y);
+      await page.mouse.dblclick(x + 20, y);
       expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("Douillé");
     });
 
@@ -182,6 +183,24 @@ for (const [device, viewport] of Object.entries(sizes)) {
     });
   });
 }
+
+test("machine lente : la scène rejoint la page en quelques images", async ({ page }) => {
+  await page.goto(path);
+  await settle(page);
+  const end = Math.ceil(await runway(page));
+  const frames = await page.evaluate(async (top) => {
+    const stage = document.querySelector("[data-part=stage]") as HTMLElement;
+    scrollTo(0, top);
+    for (let count = 1; count < 60; count++) {
+      await new Promise(requestAnimationFrame);
+      const start = performance.now();
+      while (performance.now() - start < 300);
+      if (stage.style.visibility === "hidden") return count;
+    }
+    return 60;
+  }, end);
+  expect(frames).toBeLessThanOrEqual(6);
+});
 
 test("une adresse avec ancre ouvre la rubrique, avant et après l'arrivée de la scène", async ({
   page,
