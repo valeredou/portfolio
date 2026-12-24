@@ -76,6 +76,7 @@ function Rig({
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
+  const resizeCanvas = useThree((state) => state.setDpr);
 
   const [kind, setKind] = useState<DeviceKind>(() =>
     matchMedia(PHONE_QUERY).matches ? "phone" : "mac",
@@ -123,7 +124,9 @@ function Rig({
     const measure = () => {
       const { stage, hero, name, root } = parts;
       const title = name.firstElementChild as HTMLElement;
-      title.removeAttribute("style");
+      // Remis avant la fin de la mesure : sinon le nom s'afficherait une image à sa taille d'origine.
+      const placed = title.style.cssText;
+      title.style.cssText = "";
       motion.layout = createLayout(
         {
           width: root.clientWidth,
@@ -136,6 +139,7 @@ function Rig({
         },
         devices[kind],
       );
+      title.style.cssText = placed;
       motion.runway = hero.getBoundingClientRect().height;
       motion.pageColor = pageColor(parts.inner);
       invalidate();
@@ -304,6 +308,19 @@ function Rig({
       placeRig(rig.current, pose, layout.screen.hinge);
       setProjection(camera as PerspectiveCamera, layout, pose);
     }
+    // Appareil trop lent : moins de pixels, même mouvement. 30 images/s peut être l'économie d'énergie de
+    // l'iPhone : la seconde baisse attend donc un vrai ralentissement.
+    if (elapsed < 1000) {
+      const slow = elapsed > (dpr > 1.5 ? 24 : 40);
+      motion.slowFrames = slow ? motion.slowFrames + 1 : Math.max(0, motion.slowFrames - 1);
+      if (motion.slowFrames > 14 && dpr > 1) {
+        motion.slowFrames = 0;
+        const next = dpr > 1.5 ? 1.5 : 1;
+        // Le canvas se vide en changeant de taille : tout de suite, donc juste avant d'être redessiné.
+        resizeCanvas(next);
+        setDpr(next);
+      }
+    }
     const width = Math.round(layout.width * gl.getPixelRatio());
     const height = Math.round(layout.height * gl.getPixelRatio());
     if (backdrop.target.width !== width || backdrop.target.height !== height) {
@@ -320,16 +337,6 @@ function Rig({
     if (travel === goal && progress === 1) {
       motion.lastFrame = 0;
       return;
-    }
-    // Appareil trop lent : moins de pixels, même mouvement. 30 images/s peut être l'économie d'énergie de
-    // l'iPhone : la seconde baisse attend donc un vrai ralentissement.
-    if (elapsed < 1000) {
-      const slow = elapsed > (dpr > 1.5 ? 24 : 40);
-      motion.slowFrames = slow ? motion.slowFrames + 1 : Math.max(0, motion.slowFrames - 1);
-      if (motion.slowFrames > 14 && dpr > 1) {
-        motion.slowFrames = 0;
-        setDpr(dpr > 1.5 ? 1.5 : 1);
-      }
     }
     invalidate();
   }, 1);
@@ -377,9 +384,10 @@ function placeHtml(
   inner.style.transform = toMatrix3d(projection, overshoot);
   inner.style.clipPath = toClipPath(innerRect, radius);
   inner.style.opacity = String(shown);
-  wall.style.transform = `translate(${innerRect.x}px, ${innerRect.y}px)`;
+  // Fond fixe qui couvre tout le trajet, découpé par clipPath : le changer ferait repeindre tout le calque.
+  wall.style.transform = `translate(${rect.x}px, ${visibleRect(layout, 0).y + overshoot}px)`;
   wall.style.width = `${rect.width}px`;
-  wall.style.height = `${rect.height}px`;
+  wall.style.height = `${rect.height * 2}px`;
 
   // Le nom part de sa place dans la page et ne fait que s'incliner : l'écran vient se placer derrière.
   // Il est écrit à sa taille finale puis réduit, sinon le navigateur l'agrandirait et il serait flou.

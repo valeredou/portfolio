@@ -93,15 +93,21 @@
   background: #000;
 }
 
-.inner {
+.pin {
   position: relative;
   z-index: 2;
+}
+
+.inner {
+  position: relative;
+  isolation: isolate;
   min-height: 100lvh;
   background: var(--color-background);
   transform-origin: 0 0;
 }
 
-.root[data-on] .inner {
+/* Safari repeint un élément sticky à chaque pixel défilé : celui-ci ne porte donc rien lui-même. */
+.root[data-on] .pin {
   position: sticky;
   top: 0;
   margin-top: calc(-1 * var(--runway));

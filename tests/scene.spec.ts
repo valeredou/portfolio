@@ -258,3 +258,42 @@ test("accessibilité : canvas cachés, aucune violation axe, page d'essai non in
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("le contenu change de hauteur : le nom ne bouge pas, pas même une image", async ({ page }) => {
+  await page.goto(path);
+  await settle(page);
+  const shift = await title(page).evaluate(async (name) => {
+    const inner = document.querySelector("[data-part=inner]") as HTMLElement;
+    const before = name.getBoundingClientRect();
+    let worst = 0;
+    // Créé après celui de la scène, donc appelé après lui : c'est ce que le navigateur va peindre.
+    const observer = new ResizeObserver(() => {
+      const now = name.getBoundingClientRect();
+      worst = Math.max(worst, Math.abs(now.x - before.x), Math.abs(now.width - before.width));
+    });
+    observer.observe(inner);
+    for (let i = 0; i < 3; i++) {
+      inner.append(document.createElement("p"), "Une ligne de plus");
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
+    observer.disconnect();
+    return worst;
+  });
+  expect(shift).toBeLessThan(0.5);
+});
+
+test("défilement léger : le fond de l'écran garde sa taille et sa place", async ({ page }) => {
+  await page.goto(path);
+  await settle(page);
+  const end = await runway(page);
+  // Safari repeint tout le calque dès que ce fond change, ou si l'élément épinglé porte lui-même le contenu.
+  const backgrounds = new Set<string | null>();
+  for (const part of [0, 0.2, 0.4, 0.6, 0.8]) {
+    await scrollPage(page, end * part);
+    await settle(page);
+    backgrounds.add(await page.locator("[data-part=wall]").getAttribute("style"));
+  }
+  expect(backgrounds.size).toBe(1);
+  await expect(page.locator("[data-part=inner]")).not.toHaveCSS("position", "sticky");
+});
