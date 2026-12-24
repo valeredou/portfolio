@@ -1,0 +1,100 @@
+import type { Content } from "./index";
+
+export const en: Content = {
+  title: "Valère Douillé, freelance front-end developer",
+  job: "Freelance front-end developer.",
+  tagline: "Interfaces with real depth.",
+  skipLink: "Skip to content",
+  mainNav: "Main navigation",
+  sections: {
+    projects: { id: "projects", title: "Projects" },
+    path: { id: "experience", title: "Experience" },
+    contact: { id: "contact", title: "Contact" },
+  },
+  projects: {
+    "mobility-business": {
+      name: "Mobility Business",
+      teaser: "TotalEnergies' mobility portal for businesses",
+      context: "TotalEnergies, since December 2024",
+      summary:
+        "The portal where companies manage their cards, badges and fleet, and keep track of their mobility spending.",
+      work: [
+        "Redesign of the card ordering flow, with a form generation library.",
+        "An accessible search field for the design system, fully usable with a keyboard.",
+        "Redesign of billing and transaction exports.",
+        "Progressive rollouts, automated tests and production monitoring.",
+      ],
+      role: "Frontend Software Engineer, freelance",
+    },
+    stamina: {
+      name: "Stamina",
+      teaser: "Running with friends in a 3D world",
+      context: "Personal project, in progress",
+      summary: "An iOS running app where friends compete, solo or in groups, in a 3D world.",
+      work: [
+        "Development of the mobile app with React Native and Expo.",
+        "Exploring interactive 3D on a phone with React Three Fiber.",
+        "An AI-assisted workflow to scope and document each feature.",
+      ],
+      role: "Design and development",
+    },
+    reconomia: {
+      name: "Reconomia",
+      teaser: "Two mobile apps",
+      context: "Boulanger Group, February to August 2024",
+      summary:
+        "Two mobile apps that give home appliances a second life, from warehouse assessment to refurbishment.",
+      work: [
+        "Architecture and full development of the Artisan app, from the Figma designs.",
+        "Rework of state management in the Qualification app.",
+        "QR code scanning to identify the product to assess.",
+      ],
+      role: "Front-end developer, freelance",
+    },
+    "e-survey": {
+      name: "e-survey",
+      teaser: "Build your own surveys",
+      context: "MIS Group, around two years",
+      summary: "A platform to create custom surveys, send them to a panel and track the responses.",
+      work: [
+        "Creation of the survey design interface, as its only front-end developer.",
+        "Design of the exchanges with the dedicated API.",
+        "Response tracking with automatic quota management.",
+      ],
+      role: "Front-end developer",
+      url: "https://www.e-survey.io/en/",
+      imageAlt:
+        "The e-survey questionnaire editor, in French: outline on the left, sections and questions on the right",
+    },
+  },
+  projectPage: {
+    work: "What I did",
+    role: "My role",
+    tech: "Technologies",
+    visit: "Visit the site",
+    similar: "Have a similar project?",
+  },
+  path: [
+    {
+      dates: "Since December 2024",
+      company: "TotalEnergies, via WayKonect",
+      text: "Mobility Business, the mobility portal for businesses",
+    },
+    {
+      dates: "February to August 2024",
+      company: "Boulanger Group",
+      text: "Reconomia, two mobile apps",
+    },
+    { dates: "2023", company: "Freelance", text: "I went out on my own, in Lille" },
+    {
+      dates: "Before 2023",
+      company: "MIS Group",
+      text: "More than five years, around two of them on e\u2011survey",
+    },
+  ],
+  contact: {
+    cta: "Let's talk about your project",
+    context: "Freelance, based in Lille, France",
+    text: "Tell me what you need in a few lines and I'll reply by email.",
+  },
+};

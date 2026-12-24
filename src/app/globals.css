@@ -1,0 +1,95 @@
+/* Valeurs reprises de la maquette validée. */
+:root {
+  --color-text: #0b0f14;
+  --color-muted: #3c4653;
+  --color-background: #d3d8df;
+  --color-panel: rgb(255 255 255 / 86%);
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --text-s: 15px;
+  --text-m: 17px;
+  --text-l: 20px;
+  --text-xl: 25px;
+  --text-card: 34px;
+  --text-page: 38px;
+  --text-section: clamp(42px, 8vw, 72px);
+  --text-name: clamp(42px, 13vw, 170px);
+
+  --space-xs: 6px;
+  --space-s: 14px;
+  --space-m: 24px;
+  --space-l: 36px;
+  --space-section: 130px;
+  --gutter: 24px;
+  --page-width: 1200px;
+
+  --radius-s: 14px;
+  --radius-m: 30px;
+  --radius-l: 36px;
+  --radius-full: 999px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --text-l: 18px;
+    --text-xl: 21px;
+    --text-page: 32px;
+    --space-l: 22px;
+    --space-section: 90px;
+    --gutter: 14px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Le menu reste en haut de l'écran : il ne doit masquer ni un titre visé ni un élément au focus. */
+  scroll-padding-top: 84px;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  font: var(--text-m) / 1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
