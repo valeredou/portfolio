@@ -1,3 +1,3 @@
-# portfolio
+# Portfolio
 
-This project was bootstrapped with [`create-r3f-app`](https://github.com/utsuboco/create-r3f-app)
+Site de Valère Douillé, développeur front-end freelance.
