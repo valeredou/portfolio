@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Glass } from "@/components/glass/Glass";
 import { Header } from "@/components/Header";
+import { ProjectDetails } from "@/components/ProjectDetails";
+import { Projects } from "@/components/Projects";
 import {
   contents,
   email,
@@ -22,36 +24,40 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HomePage({ params }: Props) {
   const { lang } = await params;
-  const { job, tagline, sections, projects, path, contact } = contents[lang];
+  const { job, tagline, sections, projects, projectPage, path, contact } = contents[lang];
 
   return (
     <>
       <Header lang={lang} />
       <main id="main" tabIndex={-1} className={styles.main}>
+        <Glass />
         <div className={styles.intro}>
-          <h1>{name}</h1>
+          <h1 data-calm>{name}</h1>
           <p>
             {job} {tagline}
           </p>
         </div>
 
         <section id={sections.projects.id} aria-labelledby="projects-title">
-          <h2 id="projects-title">{sections.projects.title}</h2>
-          <ul className={styles.projects}>
-            {slugs.map((slug) => (
-              <li key={slug}>
-                <Link href={projectPath(lang, slug)}>
-                  <h3>{projects[slug].name}</h3>
-                  <p>{projects[slug].teaser}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 id="projects-title" data-calm>
+            {sections.projects.title}
+          </h2>
+          <Projects
+            close={projectPage.close}
+            projects={slugs.map((slug) => ({
+              href: projectPath(lang, slug),
+              name: projects[slug].name,
+              teaser: projects[slug].teaser,
+              pageTitle: `${projects[slug].name}, ${name}`,
+              titleId: `${slug}-title`,
+              details: <ProjectDetails lang={lang} slug={slug} titleId={`${slug}-title`} modal />,
+            }))}
+          />
         </section>
 
         <section id={sections.path.id} aria-labelledby="path-title">
           <h2 id="path-title">{sections.path.title}</h2>
-          <ol className={styles.path}>
+          <ol className={styles.path} data-calm>
             {path.map(({ dates, company, text }) => (
               <li key={dates}>
                 <p className={styles.dates}>{dates}</p>
@@ -66,9 +72,7 @@ export default async function HomePage({ params }: Props) {
 
         <section id={sections.contact.id} aria-labelledby="contact-title">
           <h2 id="contact-title">{sections.contact.title}</h2>
-          <p>{contact.context}</p>
-          <p>{contact.text}</p>
-          <a className={styles.cta} href={`mailto:${email}`}>
+          <a className={styles.cta} href={`mailto:${email}`} data-pane>
             {contact.cta}
             <svg
               width="26"
@@ -84,17 +88,21 @@ export default async function HomePage({ params }: Props) {
               <path d="M4 13h18M14.5 5.5 22 13l-7.5 7.5" />
             </svg>
           </a>
-          <ul className={styles.links}>
-            <li>
-              <a href={`mailto:${email}`}>{email}</a>
-            </li>
-            <li>
-              <a href={linkedin}>LinkedIn</a>
-            </li>
-            <li>
-              <a href={github}>GitHub</a>
-            </li>
-          </ul>
+          <div className={styles.reach} data-calm>
+            <p>{contact.context}</p>
+            <p>{contact.text}</p>
+            <ul className={styles.links}>
+              <li>
+                <a href={`mailto:${email}`}>{email}</a>
+              </li>
+              <li>
+                <a href={linkedin}>LinkedIn</a>
+              </li>
+              <li>
+                <a href={github}>GitHub</a>
+              </li>
+            </ul>
+          </div>
         </section>
       </main>
     </>
