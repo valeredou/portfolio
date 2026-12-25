@@ -17,7 +17,8 @@ const firstBlock = (page: Page) => page.getByRole("link", { name: "Bloc 1" });
 
 const runway = (page: Page) =>
   page.locator("[data-part=hero]").evaluate((hero) => hero.getBoundingClientRect().height);
-const scrollPage = (page: Page, y: number) => page.evaluate((top) => scrollTo(0, top), y);
+const scrollPage = (page: Page, top: number) =>
+  page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws: number }).draws);
 
 /**
@@ -49,6 +50,18 @@ const center = (page: Page, firstFrame = false) =>
     const { x, y, width, height } = letter.getBoundingClientRect();
     return { x: x + width / 2, y: y + height / 2 };
   }, firstFrame);
+
+/** Attend la fin du défilement doux (globals.css). */
+async function stopped(page: Page) {
+  await expect(async () => {
+    const [before, after] = await page.evaluate(async () => {
+      const start = scrollY;
+      for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+      return [start, scrollY];
+    });
+    expect(after).toBe(before);
+  }).toPass({ timeout: 30_000 });
+}
 
 /** Attend que la scène soit installée et que plus rien ne se dessine. */
 async function settle(page: Page) {
@@ -157,6 +170,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await settle(page);
       await page.getByRole("link", { name: "Parcours" }).click();
       await expect(page.getByRole("heading", { name: "Parcours" })).toBeInViewport({ ratio: 1 });
+      await stopped(page);
       expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(await runway(page));
 
       await scrollPage(page, 0);
@@ -262,7 +276,7 @@ test("machine lente : la scène rejoint la page en quelques images", async ({ pa
   const end = Math.ceil(await runway(page));
   const frames = await page.evaluate(async (top) => {
     const stage = document.querySelector("[data-part=stage]") as HTMLElement;
-    scrollTo(0, top);
+    scrollTo({ top, behavior: "instant" });
     for (let count = 1; count < 60; count++) {
       await new Promise(requestAnimationFrame);
       const start = performance.now();
@@ -280,6 +294,7 @@ test("une adresse avec ancre ouvre la rubrique, avant et après l'arrivée de la
   await page.goto(`${path}#contact`);
   const heading = page.getByRole("heading", { name: "Contact" });
   await expect(heading).toBeInViewport();
+  await stopped(page);
   const before = await heading.boundingBox();
   await expect(page.locator("[data-on]")).toBeAttached({ timeout: 30_000 });
   expect(await heading.boundingBox()).toEqual(before);
