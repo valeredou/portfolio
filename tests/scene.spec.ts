@@ -494,3 +494,74 @@ test("le verre n'est pas redessiné pendant le trajet, et l'est à l'intérieur"
   await settle(page);
   expect(await glassDraws()).toBeGreaterThan(before);
 });
+
+/** Suit la page depuis le prochain clic : places successives, et images où l'appareil aurait disparu. */
+const follow = (page: Page, during: number) =>
+  page.evaluate(
+    (during) =>
+      new Promise<{ places: number[]; flat: number; lasted: number }>((resolve) => {
+        const root = document.querySelector("[data-on]") as HTMLElement;
+        const start = () => {
+          const began = performance.now();
+          const seen = { places: [scrollY], flat: 0, lasted: 0 };
+          const frame = () => {
+            const elapsed = performance.now() - began;
+            if (!("on" in root.dataset)) seen.flat++;
+            if (scrollY !== seen.places.at(-1)) {
+              seen.places.push(scrollY);
+              seen.lasted = elapsed;
+            }
+            if (elapsed < during) requestAnimationFrame(frame);
+            else resolve(seen);
+          };
+          requestAnimationFrame(frame);
+        };
+        addEventListener("click", start, { once: true });
+      }),
+    during,
+  );
+
+test("le menu défile visiblement jusqu'à la rubrique, sans faire disparaître l'appareil", async ({
+  page,
+}) => {
+  await page.goto(path);
+  await settle(page);
+  const seen = follow(page, 4000);
+  await menu(page, "Projets").click();
+  const { places, flat, lasted } = await seen;
+  await expect(page).toHaveURL(`${path}#projets`);
+  expect(flat).toBe(0);
+  expect(places).toEqual(places.toSorted((a, b) => a - b));
+  expect(places.length).toBeGreaterThan(3);
+  expect(lasted).toBeGreaterThan(700);
+  // Le clavier repart de la rubrique, pas du menu.
+  await page.keyboard.press(test.info().project.name === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(firstTile(page)).toBeFocused();
+});
+
+test("la molette arrête le défilement du menu, une touche le termine", async ({ page }) => {
+  await page.goto(path);
+  await settle(page);
+  await menu(page, "Contact").click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => dispatchEvent(new WheelEvent("wheel")));
+  await settle(page);
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole("heading", { name: "Contact" })).not.toBeInViewport();
+
+  await menu(page, "Contact").click();
+  await page.keyboard.press("Shift");
+  await expect(page).toHaveURL(`${path}#contact`);
+  await expect(page.getByRole("heading", { name: "Contact" })).toBeInViewport({ ratio: 1 });
+});
+
+test("mouvement réduit : le menu mène à la rubrique sans défilement", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(path);
+  await settle(page);
+  const seen = follow(page, 1500);
+  await menu(page, "Contact").click();
+  expect((await seen).places.length).toBe(2);
+  await expect(page).toHaveURL(`${path}#contact`);
+  await expect(page.getByRole("heading", { name: "Contact" })).toBeInViewport({ ratio: 1 });
+});
