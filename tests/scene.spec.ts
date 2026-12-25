@@ -495,6 +495,15 @@ test("le verre n'est pas redessiné pendant le trajet, et l'est à l'intérieur"
   expect(await glassDraws()).toBeGreaterThan(before);
 });
 
+/** Sans carte graphique, une image dure plus que le défilement du menu : la scène tourne donc sans dessiner. */
+const stopDrawing = (page: Page) =>
+  page.evaluate(() => {
+    for (const method of ["drawArrays", "drawElements", "clear", "blitFramebuffer"] as const) {
+      WebGL2RenderingContext.prototype[method] = () => {};
+    }
+    WebGL2RenderingContext.prototype.generateMipmap = () => {};
+  });
+
 /** Suit la page depuis le prochain clic : places successives, et images où l'appareil aurait disparu. */
 const follow = (page: Page, during: number) =>
   page.evaluate(
@@ -526,6 +535,7 @@ test("le menu défile visiblement jusqu'à la rubrique, sans faire disparaître 
 }) => {
   await page.goto(path);
   await settle(page);
+  await stopDrawing(page);
   const seen = follow(page, 4000);
   await menu(page, "Projets").click();
   const { places, flat, lasted } = await seen;
@@ -542,10 +552,17 @@ test("le menu défile visiblement jusqu'à la rubrique, sans faire disparaître 
 test("la molette arrête le défilement du menu, une touche le termine", async ({ page }) => {
   await page.goto(path);
   await settle(page);
+  await stopDrawing(page);
+  await page.evaluate(() =>
+    addEventListener("scroll", function turnWheel() {
+      if (scrollY === 0) return;
+      removeEventListener("scroll", turnWheel);
+      dispatchEvent(new WheelEvent("wheel"));
+    }),
+  );
   await menu(page, "Contact").click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-  await page.evaluate(() => dispatchEvent(new WheelEvent("wheel")));
-  await settle(page);
+  await stopped(page);
   await expect(page).toHaveURL(path);
   await expect(page.getByRole("heading", { name: "Contact" })).not.toBeInViewport();
 

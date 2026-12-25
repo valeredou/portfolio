@@ -341,8 +341,7 @@ for (const width of [390, 1440]) {
       await tile(page, name).focus();
       await check(`case ${name}`);
       await tile(page, name).click();
-      // Dessinée par le processeur à cette taille, l'ouverture prend près de 5 s dans la CI.
-      await expect(page.locator("dialog[data-ready]")).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator("dialog[data-ready]")).toBeVisible();
       await check(`modale ${name}`);
       await page.keyboard.press("Escape");
       await expect(page).toHaveURL("/fr");
