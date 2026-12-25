@@ -140,7 +140,8 @@ function Rig({
         devices[kind],
       );
       title.style.cssText = placed;
-      motion.runway = hero.getBoundingClientRect().height;
+      // 150svh tombe parfois entre deux pixels, où le défilement ne s'arrête pas.
+      motion.runway = Math.floor(hero.getBoundingClientRect().height);
       motion.pageColor = pageColor(parts.inner);
       invalidate();
     };
@@ -229,7 +230,8 @@ function Rig({
 
     const onFocus = ({ target }: FocusEvent) => {
       const element = target as HTMLElement;
-      if (!isOutside() || !element.matches(":focus-visible")) return;
+      // Modale ouverte d'un clic pendant le trajet : on entre aussi, le verre part de la case à sa vraie place.
+      if (!isOutside() || !element.matches(":focus-visible, dialog *")) return;
       flatten();
       const top = element.getBoundingClientRect().top + scrollY - innerHeight * 0.6;
       scrollTo({ top: Math.max(Math.ceil(motion.runway), top), behavior: "instant" });
@@ -387,7 +389,9 @@ function placeHtml(
   inner.style.opacity = String(shown);
   // Fond fixe qui couvre tout le trajet, découpé par clipPath : le changer ferait repeindre tout le calque.
   const still = visibleRect(layout, 0);
-  wall.style.transform = `translate(${still.x}px, ${still.y + overshoot}px)`;
+  wall.style.left = `${still.x}px`;
+  wall.style.top = `${still.y}px`;
+  wall.style.transform = `translateY(${overshoot}px)`;
   wall.style.width = `${rect.width}px`;
   wall.style.height = `${rect.height * 2}px`;
 

@@ -98,7 +98,10 @@ export function Scene({
       </div>
       <div className={styles.pin}>
         <div className={styles.inner} data-part="inner">
-          <div className={styles.wall} data-part="wall" aria-hidden="true" />
+          <div className={styles.wall} data-part="wall" aria-hidden="true">
+            <canvas data-ground />
+            <div data-calm />
+          </div>
           {children}
         </div>
       </div>

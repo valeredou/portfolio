@@ -5,6 +5,9 @@
   left: 0;
   display: none;
   width: 100%;
+  /* Une marge de 110 px en haut et en bas, voir startGlass. lvh : la barre de Safari ne change pas la taille. */
+  height: calc(100lvh + 220px);
+  max-height: 100%;
 }
 
 [data-glass] > .canvas {

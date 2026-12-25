@@ -8,6 +8,7 @@ const ground = (calmCount: number) => `#version 300 es
 precision highp float;
 uniform vec2 res, org;            // taille du canvas et position dans le conteneur
 uniform float dpr, open, lrad;    // open : 0 cases, 1 panneau
+uniform float thick;              // lignes épaissies au-dessus de la page, là où l'image est vue réduite
 uniform vec4 lens, calm[${calmCount}];  // verre actif ; zones de texte où le quadrillage s'efface
 uniform vec3 hue;
 out vec4 o;
@@ -29,7 +30,8 @@ vec3 ground(vec2 p, float soft) {
   c += vec3(.05, .055, .06) * back * back;
   c += pow(max(dot(n, normalize(vec3(-.3, -.36, .9))), 0.), 46.) * .10;
   vec2 q = (p + g * 17.) / 30., a = abs(fract(q - .5) - .5) * 30.;
-  float ln = 1. - smoothstep(.15, 1. + soft * 1.6, min(a.x, a.y));
+  float t = 1. + thick * clamp(-p.y / 100., 0., 1.);
+  float ln = (1. - smoothstep(.15 * t, t + soft * 1.6, min(a.x, a.y))) / sqrt(t);
   float cd = 1e4; for (int i = 0; i < ${calmCount}; i++) cd = min(cd, length(max(abs(p - calm[i].xy) - calm[i].zw, 0.)));
   ln *= mix(.12, 1., smoothstep(0., 90., cd)) * mix(.20, .05, soft);
   return mix(c, c * vec3(.30, .40, .56), ln * (1. - .5 * open));

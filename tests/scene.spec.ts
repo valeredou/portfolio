@@ -1,8 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-// Page d'essai de l'étape 1 ; ces tests viseront l'accueil à l'intégration.
-const path = "/fr/essai-scene";
+const path = "/fr";
 const sizes = {
   MacBook: { width: 1280, height: 800 },
   iPhone: { width: 390, height: 760 },
@@ -13,7 +12,9 @@ test.describe.configure({ timeout: 90_000 });
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Valère Douillé" });
 const job = (page: Page) => page.getByText("Développeur front-end freelance.");
-const firstBlock = (page: Page) => page.getByRole("link", { name: "Bloc 1" });
+const firstTile = (page: Page) => page.getByRole("link", { name: "Mobility Business" });
+const menu = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name });
+const sceneCanvas = (page: Page) => page.locator("[data-part=stage] canvas");
 
 const runway = (page: Page) =>
   page.locator("[data-part=hero]").evaluate((hero) => hero.getBoundingClientRect().height);
@@ -79,12 +80,17 @@ async function settle(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const counter = window as unknown as { draws: number };
+    const counter = window as unknown as { draws: number; glassDraws: number };
     counter.draws = 0;
+    counter.glassDraws = 0;
     for (const method of ["drawArrays", "drawElements"] as const) {
       const draw = WebGL2RenderingContext.prototype[method] as (...args: number[]) => void;
-      WebGL2RenderingContext.prototype[method] = function (this: unknown, ...args: number[]) {
-        counter.draws++;
+      WebGL2RenderingContext.prototype[method] = function (
+        this: WebGL2RenderingContext,
+        ...args: number[]
+      ) {
+        const inScene = (this.canvas as HTMLCanvasElement).closest("[data-part=stage]");
+        counter[inScene ? "draws" : "glassDraws"]++;
         draw.apply(this, args);
       };
     }
@@ -98,10 +104,10 @@ test.describe("sans JavaScript", () => {
     await page.goto(path);
     await expect(title(page)).toBeInViewport();
     await expect(job(page)).toBeInViewport();
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(sceneCanvas(page)).toHaveCount(0);
     const gap = await page.locator("[data-part=hero]").boundingBox();
     expect(gap?.height).toBeLessThan(500);
-    await expect(firstBlock(page)).toBeVisible();
+    await expect(firstTile(page)).toBeVisible();
   });
 });
 
@@ -123,7 +129,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await page.goto(path);
       await expect(title(page)).toBeInViewport({ ratio: 1 });
       await expect(job(page)).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("link", { name: "Projets" })).toBeInViewport({ ratio: 1 });
+      await expect(menu(page, "Projets")).toBeInViewport({ ratio: 1 });
       const before = await center(page);
 
       const start = center(page, true);
@@ -147,11 +153,11 @@ for (const [device, viewport] of Object.entries(sizes)) {
 
       await scrollPage(page, end - 1);
       await settle(page);
-      const justBefore = await firstBlock(page).boundingBox();
+      const justBefore = await firstTile(page).boundingBox();
       await scrollPage(page, end);
       await settle(page);
-      const inside = await firstBlock(page).boundingBox();
-      if (!justBefore || !inside) throw new Error("bloc invisible");
+      const inside = await firstTile(page).boundingBox();
+      if (!justBefore || !inside) throw new Error("case invisible");
       for (const side of ["x", "y", "width", "height"] as const) {
         expect(Math.abs(justBefore[side] - inside[side])).toBeLessThan(1.5);
       }
@@ -161,25 +167,25 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await settle(page);
       expect(await draws(page)).toBe(count);
       // Défilement normal : 200 px demandés, 200 px parcourus.
-      const after = await firstBlock(page).boundingBox();
+      const after = await firstTile(page).boundingBox();
       expect(inside.y - (after?.y ?? 0)).toBeCloseTo(200, 0);
     });
 
     test("le menu et le clavier font entrer dans l'écran", async ({ page, browserName }) => {
       await page.goto(path);
       await settle(page);
-      await page.getByRole("link", { name: "Parcours" }).click();
+      await menu(page, "Parcours").click();
       await expect(page.getByRole("heading", { name: "Parcours" })).toBeInViewport({ ratio: 1 });
       await stopped(page);
       expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(await runway(page));
 
       await scrollPage(page, 0);
       await settle(page);
-      await page.getByRole("link", { name: "Contact" }).focus();
+      await menu(page, "EN").focus();
       // Dans Safari, Tab ne passe par les liens qu'avec Option.
       await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
-      await expect(firstBlock(page)).toBeFocused();
-      await expect(firstBlock(page)).toBeInViewport({ ratio: 1 });
+      await expect(firstTile(page)).toBeFocused();
+      await expect(firstTile(page)).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(await runway(page));
     });
 
@@ -205,7 +211,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await scrollPage(page, end * 0.55);
       await settle(page);
       await expect(page.locator("[data-part=stage]")).toHaveCSS("visibility", "hidden");
-      await expect(firstBlock(page)).toBeInViewport();
+      await expect(firstTile(page)).toBeInViewport();
     });
   });
 }
@@ -262,11 +268,11 @@ test("téléphone couché : la page à plat, puis la scène une fois redressé",
   await page.goto(path);
   await expect(title(page)).toBeInViewport({ ratio: 1 });
   await expect(job(page)).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(sceneCanvas(page)).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 664 });
   await settle(page);
   await page.setViewportSize({ width: 740, height: 340 });
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(sceneCanvas(page)).toHaveCount(0);
   await expect(title(page)).toBeInViewport({ ratio: 1 });
 });
 
@@ -305,7 +311,7 @@ test("sans WebGL ou sans modèle, la page reste complète", async ({ page }) => 
   await page.goto(path);
   await expect(page.locator("[data-flat]")).toBeAttached({ timeout: 30_000 });
   await expect(title(page)).toBeInViewport();
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(sceneCanvas(page)).toHaveCount(0);
 
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
@@ -313,8 +319,8 @@ test("sans WebGL ou sans modèle, la page reste complète", async ({ page }) => 
   await page.reload();
   await expect(page.locator("[data-flat]")).toBeAttached();
   await expect(title(page)).toBeInViewport();
-  await firstBlock(page).scrollIntoViewIfNeeded();
-  await expect(firstBlock(page)).toBeInViewport();
+  await firstTile(page).scrollIntoViewIfNeeded();
+  await expect(firstTile(page)).toBeInViewport();
 });
 
 test("contexte WebGL perdu : la scène revient, la page ne bouge pas", async ({ page }) => {
@@ -323,8 +329,8 @@ test("contexte WebGL perdu : la scène revient, la page ne bouge pas", async ({ 
   const end = Math.ceil(await runway(page));
   await scrollPage(page, end + 100);
   await settle(page);
-  const before = await firstBlock(page).boundingBox();
-  const lost = await page.locator("canvas").elementHandle();
+  const before = await firstTile(page).boundingBox();
+  const lost = await sceneCanvas(page).elementHandle();
   await lost?.evaluate((canvas) => {
     (canvas as HTMLCanvasElement)
       .getContext("webgl2")
@@ -333,16 +339,18 @@ test("contexte WebGL perdu : la scène revient, la page ne bouge pas", async ({ 
   });
   await expect.poll(() => lost?.evaluate((canvas) => canvas.isConnected)).toBe(false);
   await expect(page.locator("[data-on]")).toBeAttached({ timeout: 30_000 });
-  expect(await firstBlock(page).boundingBox()).toEqual(before);
+  expect(await firstTile(page).boundingBox()).toEqual(before);
 });
 
-test("accessibilité : canvas cachés, aucune violation axe, page d'essai non indexée", async ({
-  page,
-}) => {
+test("accessibilité : canvas cachés, aucune violation axe, dehors et dedans", async ({ page }) => {
   await page.goto(path);
   await settle(page);
-  await expect(page.locator('[aria-hidden="true"] canvas')).toHaveCount(1);
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(sceneCanvas(page)).toHaveCount(1);
+  const exposed = "canvas:not([aria-hidden=true], [aria-hidden=true] *)";
+  await expect(page.locator(exposed)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await scrollPage(page, Math.ceil(await runway(page)));
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -386,4 +394,103 @@ test("défilement léger : le fond de l'écran et l'encoche gardent taille et pl
   }
   expect(backgrounds.size).toBe(1);
   await expect(page.locator("[data-part=inner]")).not.toHaveCSS("position", "sticky");
+});
+
+for (const [lang, by] of [
+  ["fr", "par"],
+  ["en", "by"],
+]) {
+  test(`/${lang} : la scène s'installe et les modèles 3D sont crédités`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    await settle(page);
+    await expect(title(page)).toBeInViewport({ ratio: 1 });
+    const credits = page.getByText("CC BY 4.0").locator("xpath=ancestor-or-self::p");
+    await expect(credits).toContainText(`MacBook Pro PROLED XDR ${by} Ranguel`);
+    await expect(credits).toContainText(`iPhone 12 Pro ${by} DatSketch`);
+    await expect(credits.locator('a[href^="https://sketchfab.com/3d-models/"]')).toHaveCount(2);
+  });
+}
+
+for (const [device, viewport] of Object.entries(sizes)) {
+  test(`${device} : viser une rubrique fait entrer jusqu'au bout`, async ({ page }) => {
+    // Hauteur impaire : 150svh tombe entre deux pixels.
+    await page.setViewportSize({ ...viewport, height: viewport.height + 1 });
+    await page.goto(path);
+    await settle(page);
+    for (const name of ["Projets", "Parcours", "Contact"]) {
+      await scrollPage(page, 0);
+      await settle(page);
+      await menu(page, name).click();
+      await stopped(page);
+      await settle(page);
+      await expect(page.locator("[data-part=stage]")).toHaveCSS("visibility", "hidden");
+      const heading = await page.getByRole("heading", { name, exact: true }).boundingBox();
+      const nav = await page.getByRole("navigation").boundingBox();
+      expect(heading?.y).toBeGreaterThan((nav?.y ?? 0) + (nav?.height ?? 0));
+    }
+  });
+}
+
+test("modale ouverte d'un clic pendant le trajet : on entre, et le focus revient à la case", async ({
+  page,
+}) => {
+  await page.goto(path);
+  await settle(page);
+  await scrollPage(page, (await runway(page)) * 0.7);
+  await settle(page);
+  const box = await firstTile(page).boundingBox();
+  if (!box) throw new Error("case invisible");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole("dialog", { name: "Mobility Business" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.locator("[data-part=inner]")).toHaveCSS("transform", "none");
+  await expect
+    .poll(() => page.evaluate(() => scrollY))
+    .toBeGreaterThanOrEqual(Math.floor(await runway(page)));
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(path);
+  await expect(firstTile(page)).toBeFocused();
+});
+
+test("le verre n'est pas redessiné pendant le trajet, et l'est à l'intérieur", async ({ page }) => {
+  // Petit écran, et verre imposé en se faisant passer pour une carte graphique : dans la CI, c'est le processeur.
+  await page.setViewportSize({ width: 640, height: 520 });
+  await page.addInitScript(() => {
+    const { getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === 0x9246 ? "GPU" : getParameter.call(this, name); // UNMASKED_RENDERER_WEBGL
+    };
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      options?: object,
+    ) {
+      return getContext.call(this, type, { ...options, failIfMajorPerformanceCaveat: false });
+    } as typeof getContext;
+  });
+  const glassDraws = () =>
+    page.evaluate(() => (window as unknown as { glassDraws: number }).glassDraws);
+  await page.goto(path);
+  await expect(page.locator("[data-part=inner][data-glass]")).toBeAttached({ timeout: 30_000 });
+  await settle(page);
+  const before = await glassDraws();
+  expect(before).toBeGreaterThan(0);
+  const end = Math.ceil(await runway(page));
+  for (const part of [0.2, 0.5, 0.8, 0.95, 0.5, 0]) {
+    await scrollPage(page, end * part);
+    await settle(page);
+  }
+  expect(await glassDraws()).toBe(before);
+  // Le fond fixe derrière le nom est bien dessiné, pas seulement réservé.
+  const painted = await page.locator("canvas[data-ground]").evaluate((canvas) => {
+    const { width, height } = canvas as HTMLCanvasElement;
+    const context = (canvas as HTMLCanvasElement).getContext("2d");
+    return context?.getImageData(width / 2, height / 4, 1, 1).data[3];
+  });
+  expect(painted).toBe(255);
+  await scrollPage(page, end + 300);
+  await settle(page);
+  expect(await glassDraws()).toBeGreaterThan(before);
 });
