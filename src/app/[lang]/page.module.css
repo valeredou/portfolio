@@ -1,0 +1,145 @@
+/* Sur toute la largeur, car le verre se dessine derrière ; la marge centre le contenu. */
+.main {
+  position: relative;
+  isolation: isolate;
+  padding: 0 max(var(--gutter), 50% - var(--page-width) / 2) 60px;
+}
+
+/* Sous la modale, il ne reste que le fond. */
+.main > .intro,
+.main > section > * {
+  transition:
+    opacity 0.18s,
+    scale 0.1s ease-out;
+}
+
+.main:has(dialog[open]) > .intro,
+.main:has(dialog[open]) > section > :not(dialog) {
+  opacity: 0;
+}
+
+.intro {
+  padding-top: 160px;
+  text-align: center;
+}
+
+.intro h1 {
+  width: fit-content;
+  margin-inline: auto;
+  font-size: var(--text-name);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.intro p {
+  margin-top: var(--space-m);
+  font-size: clamp(1.125rem, 2.9vw, 1.4375rem);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.main section {
+  padding-top: var(--space-section);
+  /* Depuis le menu, le titre arrive à 100 px du haut, sous le menu. */
+  scroll-margin-top: calc(100px - var(--scroll-offset) - var(--space-section));
+}
+
+.main > section > h2 {
+  width: fit-content;
+  margin-bottom: 30px;
+  font-size: var(--text-section);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+/* Un mot trop long se coupe quand le texte est très agrandi. */
+.path,
+.reach {
+  overflow-wrap: anywhere;
+}
+
+.path {
+  display: grid;
+  gap: 28px;
+}
+
+.path li {
+  display: grid;
+  grid-template-columns: 1fr 2.2fr;
+  gap: 4px var(--space-m);
+}
+
+.path h3 {
+  font-size: 1.3125rem;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+.dates {
+  color: var(--color-muted);
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  min-height: 92px;
+  padding: 0 32px;
+  border-radius: 46px;
+  background: var(--color-panel);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .cta:hover {
+    background: #fff;
+  }
+}
+
+.main[data-glass] .cta {
+  background: none;
+}
+
+.cta:focus-visible {
+  outline-offset: -5px;
+}
+
+.cta svg {
+  flex: none;
+}
+
+.reach {
+  width: fit-content;
+  margin-top: 28px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-m);
+  margin-top: var(--space-s);
+}
+
+.links a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+@media (max-width: 37.5em) {
+  .intro {
+    padding-top: 120px;
+  }
+
+  .path li {
+    grid-template-columns: 1fr;
+  }
+
+  .cta {
+    padding: 0 26px;
+  }
+}

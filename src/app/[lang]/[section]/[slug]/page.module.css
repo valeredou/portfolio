@@ -1,0 +1,19 @@
+.main {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 96px var(--gutter) 60px;
+}
+
+.author {
+  margin-bottom: var(--space-s);
+}
+
+.author a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.panel {
+  border-radius: var(--radius-l);
+  background: var(--color-panel);
+}
