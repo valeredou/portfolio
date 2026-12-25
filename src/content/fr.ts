@@ -75,6 +75,7 @@ export const fr = {
     tech: "Technologies",
     visit: "Voir le site",
     similar: "Un projet similaire ?",
+    close: "Fermer",
   },
   path: [
     {

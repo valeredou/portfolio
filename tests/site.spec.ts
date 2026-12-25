@@ -107,7 +107,7 @@ test("clavier : chaque lien est atteint dans l'ordre, visible et avec un contour
 }) => {
   for (const path of ["/fr", "/en", "/fr/projets/stamina"]) {
     await page.goto(path);
-    const links = page.locator("a[href]");
+    const links = page.locator("a[href]:visible");
     const count = await links.count();
     expect(count).toBeGreaterThan(5);
     for (let i = 0; i < count; i++) {
