@@ -20,6 +20,20 @@ export const email = "contact@valeredouille.com";
 export const github = "https://github.com/valeredou";
 export const linkedin = "https://www.linkedin.com/in/valeredouille/";
 
+/** Modèles de public/models, sous licence CC BY 4.0 : ce crédit doit rester sur le site. */
+export const models = [
+  {
+    title: "MacBook Pro PROLED XDR",
+    author: "Ranguel",
+    url: "https://sketchfab.com/3d-models/macbook-pro-proled-xdr-3e67c4dc4c124d94a33489f844584d08",
+  },
+  {
+    title: "iPhone 12 Pro",
+    author: "DatSketch",
+    url: "https://sketchfab.com/3d-models/iphone-12-pro-05dfc991665e45c68c8b7062136c0c6e",
+  },
+];
+
 export const tech: Record<Slug, string> = {
   "mobility-business": "React, Next.js, TypeScript, GraphQL, TanStack Query, MUI, Playwright",
   stamina: "React Native, Expo, TypeScript, React Three Fiber, Supabase, Reanimated",

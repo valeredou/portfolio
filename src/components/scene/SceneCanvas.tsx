@@ -140,7 +140,8 @@ function Rig({
         devices[kind],
       );
       title.style.cssText = placed;
-      motion.runway = hero.getBoundingClientRect().height;
+      // 150svh tombe parfois entre deux pixels, où le défilement ne s'arrête pas.
+      motion.runway = Math.floor(hero.getBoundingClientRect().height);
       motion.pageColor = pageColor(parts.inner);
       invalidate();
     };
@@ -204,7 +205,7 @@ function Rig({
     };
   }, [gl, invalidate, onLost]);
 
-  // Entrer directement : le navigateur ne sait pas défiler vers un élément incliné en 3D. On remet donc
+  // Entrer directement au clavier : le navigateur ne sait pas défiler vers un élément incliné en 3D. On remet donc
   // la page à plat (même hauteur, mêmes positions) le temps qu'il fasse son défilement normal.
   useEffect(() => {
     const parts = elements.current;
@@ -229,24 +230,17 @@ function Rig({
 
     const onFocus = ({ target }: FocusEvent) => {
       const element = target as HTMLElement;
-      if (!isOutside() || !element.matches(":focus-visible")) return;
+      // Modale ouverte d'un clic pendant le trajet : on entre aussi, le verre part de la case à sa vraie place.
+      if (!isOutside() || !element.matches(":focus-visible, dialog *")) return;
       flatten();
       const top = element.getBoundingClientRect().top + scrollY - innerHeight * 0.6;
       scrollTo({ top: Math.max(Math.ceil(motion.runway), top), behavior: "instant" });
     };
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href*='#']");
-      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || !isOutside()) return;
-      if (link.pathname !== location.pathname) return;
-      if (inner.querySelector(`[id="${CSS.escape(link.hash.slice(1))}"]`)) flatten();
-    };
     inner.addEventListener("focusin", onFocus);
-    document.addEventListener("click", onClick);
     return () => {
       clearTimeout(timer);
       removeEventListener("scroll", resume);
       inner.removeEventListener("focusin", onFocus);
-      document.removeEventListener("click", onClick);
     };
   }, [elements, invalidate, motion]);
 
@@ -387,7 +381,9 @@ function placeHtml(
   inner.style.opacity = String(shown);
   // Fond fixe qui couvre tout le trajet, découpé par clipPath : le changer ferait repeindre tout le calque.
   const still = visibleRect(layout, 0);
-  wall.style.transform = `translate(${still.x}px, ${still.y + overshoot}px)`;
+  wall.style.left = `${still.x}px`;
+  wall.style.top = `${still.y}px`;
+  wall.style.transform = `translateY(${overshoot}px)`;
   wall.style.width = `${rect.width}px`;
   wall.style.height = `${rect.height * 2}px`;
 

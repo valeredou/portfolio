@@ -38,7 +38,7 @@ const draws = (page: Page) =>
 
 /** Attend que le dessin s'arrête, et rend le nombre d'images dessinées. */
 async function settled(page: Page) {
-  await expect(page.locator("main[data-glass]")).toHaveCount(1);
+  await expect(page.locator("main [data-glass]")).toHaveCount(1);
   let before = -1;
   await expect
     .poll(
@@ -67,7 +67,7 @@ for (const glass of [true, false]) {
         page,
       }) => {
         await page.goto(home);
-        await expect(page.locator("main[data-glass]")).toHaveCount(glass ? 1 : 0);
+        await expect(page.locator("main [data-glass]")).toHaveCount(glass ? 1 : 0);
         await tile(page, "Stamina").focus();
         await page.keyboard.press("Enter");
 
@@ -106,7 +106,7 @@ for (const glass of [true, false]) {
           await tile(page, name).click();
           await expect(dialog(page, name).getByText(content.projectPage.role)).toBeVisible();
           await expect(page.locator("dialog[open] > div")).toHaveCSS("opacity", "1");
-          await expect(page.locator("main > section > ul")).toHaveCSS("opacity", "0");
+          await expect(page.locator("main section > ul")).toHaveCSS("opacity", "0");
           expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
           await page.keyboard.press("Escape");
           await expect(page).toHaveURL(home);
@@ -218,8 +218,8 @@ test("sans carte graphique, le site garde ses panneaux clairs", async ({ page })
   });
   await page.goto("/fr");
   await expect(page.locator("html[data-asked]")).toHaveCount(1);
-  await expect(page.locator("main[data-glass]")).toHaveCount(0);
-  await expect(page.locator("canvas")).toBeHidden();
+  await expect(page.locator("main [data-glass]")).toHaveCount(0);
+  await expect(page.locator("[data-part=inner] > canvas")).toBeHidden();
 });
 
 test("rien n'est dessiné au repos, ni quand la souris bouge dans une case", async ({ page }) => {
@@ -258,7 +258,8 @@ async function worstContrast(page: Page) {
     const found = [];
     while (walker.nextNode()) {
       const { textContent, parentElement } = walker.currentNode;
-      if (!textContent?.trim() || !parentElement?.checkVisibility()) continue;
+      if (!textContent?.trim() || !parentElement?.checkVisibility({ opacityProperty: true }))
+        continue;
       const range = document.createRange();
       range.selectNodeContents(walker.currentNode);
       for (const r of range.getClientRects()) {
@@ -266,6 +267,9 @@ async function worstContrast(page: Page) {
           nav && !parentElement.closest("nav") && r.top < nav.bottom && r.right > nav.left;
         const outside = r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.width < 1;
         if (underNav || outside) continue;
+        // Vu de dehors, l'écran de l'appareil découpe le contenu : seul compte le texte qui dépasse.
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (!parentElement.contains(hit)) continue;
         const color =
           getComputedStyle(parentElement)
             .color.match(/[\d.]+/g)
@@ -326,6 +330,8 @@ for (const width of [390, 1440]) {
       const { ratio, text } = await worstContrast(page);
       expect(ratio, `${where} : ${text}`).toBeGreaterThanOrEqual(4.5);
     };
+    // La scène comprise : le nom et le métier sont alors jugés sur l'appareil.
+    await expect(page.locator("[data-on]")).toBeAttached({ timeout: 60_000 });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 600) {
       await page.evaluate((y) => scrollTo(0, y), y);

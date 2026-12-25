@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { startMenuScroll } from "./menuScroll";
 import styles from "./Scene.module.css";
 import type { SceneElements } from "./SceneCanvas";
 
@@ -53,10 +54,15 @@ export function Scene({
       inner: find("inner"),
       wall: find("wall"),
     };
+    const unmounted = new AbortController();
+    startMenuScroll(root.current, elements.current.inner, unmounted.signal);
     const load = () => setState(hasWebGL() ? "loading" : "flat");
     if (document.readyState === "complete") load();
     else addEventListener("load", load, { once: true });
-    return () => removeEventListener("load", load);
+    return () => {
+      removeEventListener("load", load);
+      unmounted.abort();
+    };
   }, []);
 
   // iOS peut reprendre le contexte WebGL d'un onglet en arrière-plan : la scène est alors recréée.
@@ -98,7 +104,10 @@ export function Scene({
       </div>
       <div className={styles.pin}>
         <div className={styles.inner} data-part="inner">
-          <div className={styles.wall} data-part="wall" aria-hidden="true" />
+          <div className={styles.wall} data-part="wall" aria-hidden="true">
+            <canvas data-ground />
+            <div data-calm />
+          </div>
           {children}
         </div>
       </div>

@@ -1,42 +1,20 @@
-/* Sur toute la largeur, car le verre se dessine derrière ; la marge centre le contenu. */
-.main {
-  position: relative;
-  isolation: isolate;
-  padding: 0 max(var(--gutter), 50% - var(--page-width) / 2) 60px;
-}
-
 /* Sous la modale, il ne reste que le fond. */
-.main > .intro,
-.main > section > * {
+.main section > *,
+.credits {
   transition:
     opacity 0.18s,
     scale 0.1s ease-out;
 }
 
-.main:has(dialog[open]) > .intro,
-.main:has(dialog[open]) > section > :not(dialog) {
+.main:has(dialog[open]) section > :not(dialog),
+.main:has(dialog[open]) .credits {
   opacity: 0;
 }
 
-.intro {
-  padding-top: 160px;
-  text-align: center;
-}
-
-.intro h1 {
-  width: fit-content;
-  margin-inline: auto;
-  font-size: var(--text-name);
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.intro p {
-  margin-top: var(--space-m);
-  font-size: clamp(1.125rem, 2.9vw, 1.4375rem);
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
+/* Sur toute la largeur, car le verre se dessine derrière ; la marge centre le contenu. */
+.main section,
+.credits {
+  padding-inline: max(var(--gutter), 50% - var(--page-width) / 2);
 }
 
 .main section {
@@ -45,7 +23,13 @@
   scroll-margin-top: calc(100px - var(--scroll-offset) - var(--space-section));
 }
 
-.main > section > h2 {
+/* En haut de l'écran de l'appareil : la viser fait entrer tout juste. */
+.main section:first-of-type {
+  padding-top: 96px;
+  scroll-margin-top: calc(-1 * var(--scroll-offset));
+}
+
+.main section > h2 {
   width: fit-content;
   margin-bottom: 30px;
   font-size: var(--text-section);
@@ -101,7 +85,7 @@
   }
 }
 
-.main[data-glass] .cta {
+[data-glass] .cta {
   background: none;
 }
 
@@ -130,9 +114,15 @@
   padding: 10px 0;
 }
 
+.credits {
+  padding-block: 60px;
+  color: var(--color-muted);
+  font-size: var(--text-s);
+}
+
 @media (max-width: 37.5em) {
-  .intro {
-    padding-top: 120px;
+  .main section:first-of-type {
+    padding-top: 84px;
   }
 
   .path li {
