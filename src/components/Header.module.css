@@ -26,12 +26,14 @@
   max-width: calc(100vw - 2 * var(--gutter));
   padding: 2px 6px;
   border-radius: 24px;
-  background: rgb(255 255 255 / 66%);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
+  /* Sous 50 % de blanc, un titre noir qui passe dessous rendrait les liens illisibles. */
+  background: rgb(255 255 255 / 50%);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6);
+  backdrop-filter: blur(8px) saturate(1.6);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 80%),
-    0 8px 24px rgb(20 28 40 / 10%);
+    inset 0 7px 8px -6px #fff,
+    inset 0 -8px 10px -7px rgb(20 28 40 / 16%),
+    var(--shadow-panel);
   transition:
     opacity 0.18s,
     visibility 0.18s;
@@ -40,6 +42,20 @@
 :root:has(dialog[open]) .nav {
   opacity: 0;
   visibility: hidden;
+}
+
+/* Bord du verre des cases, éclairé d'en haut à gauche. En CSS : le menu passe aussi sur la 3D et le texte. */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(143deg, #fff, rgb(255 255 255 / 30%) 50%, #fff);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 .nav ul {

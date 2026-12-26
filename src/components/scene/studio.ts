@@ -68,22 +68,6 @@ uniform vec2 size;
 uniform float ratio;
 out vec4 color;
 
-float height(vec2 u) {
-  return .36 * sin(u.x * .8 + .7 * sin(u.y * .6 + .64) + .48) + .25 * sin(u.y * 1.15 - u.x * .55 + .9 * sin(u.x * .7 - .56)) + .05 * sin(u.x * 1.9 + u.y * 1.5 + .8);
-}
-vec3 satin(vec2 p) {
-  vec2 u = p / 100.;
-  const float E = .05;
-  float h = height(u);
-  vec2 g = vec2(height(u + vec2(E, 0.)) - h, height(u + vec2(0., E)) - h) / E;
-  vec3 n = normalize(vec3(-g * .95, 1.));
-  float key = dot(n, normalize(vec3(-.55, -.6, .62)));
-  float back = max(dot(n, normalize(vec3(.75, .55, .35))), 0.);
-  vec3 c = mix(vec3(.72, .745, .78), vec3(.972, .976, .98), smoothstep(0., 1., key));
-  c += vec3(.05, .055, .06) * back * back;
-  c += pow(max(dot(n, normalize(vec3(-.3, -.36, .9))), 0.), 46.) * .10;
-  return c * vec3(.925, .935, .95);
-}
 // Rendu des tons « neutre » (Khronos), puis conversion en sRGB.
 vec3 neutral(vec3 c) {
   float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04;
@@ -98,9 +82,8 @@ vec3 neutral(vec3 c) {
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 
 void main() {
-  vec2 p = vec2(gl_FragCoord.x, size.y * ratio - gl_FragCoord.y) / ratio;
   vec2 u = gl_FragCoord.xy / (size * ratio);
-  vec3 c = satin(p);
+  vec3 c = mix(vec3(.91, .912, .925), vec3(.961, .961, .969), smoothstep(0., .7, u.y));
   float shadow = 0.;
   for (int i = 0; i < 8; i++) {
     float a = float(i) * .785;
@@ -113,7 +96,7 @@ void main() {
   color = vec4(c + grain / 255., 1.);
 }`;
 
-/** Fond satiné et ombre portée : l'appareil est dessiné dans `target`, puis posé dessus en plein écran. */
+/** Fond clair et ombre portée : l'appareil est dessiné dans `target`, puis posé dessus en plein écran. */
 export function createBackdrop() {
   const target = new WebGLRenderTarget(4, 4, {
     type: HalfFloatType,
