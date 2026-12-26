@@ -98,4 +98,5 @@ export const en: Content = {
     context: "Freelance, based in Lille, France",
     text: "Tell me what you need in a few lines and I'll reply by email.",
   },
+  credits: { models: "3D models:", by: "by", and: "and", changes: "simplified, licensed under" },
 };

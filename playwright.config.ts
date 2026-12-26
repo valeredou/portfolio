@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: { baseURL },
+  // Sans carte graphique, la CI met parfois plus d'une seconde par image : 5 s ne suffisent pas toujours.
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
     // Moteur de Safari, mais ni Safari ni un iPhone : ne remplace pas l'essai sur un vrai appareil.

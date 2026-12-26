@@ -13,7 +13,6 @@
   --text-card: 2.125rem;
   --text-page: 2.375rem;
   --text-section: clamp(42px, 8vw, 72px);
-  --text-name: clamp(42px, 13vw, 170px);
 
   --space-xs: 6px;
   --space-s: 14px;

@@ -100,4 +100,5 @@ export const fr = {
     context: "Freelance, basé à Lille",
     text: "Décrivez-moi votre besoin en quelques lignes, je vous réponds par e-mail.",
   },
+  credits: { models: "Modèles 3D :", by: "par", and: "et", changes: "allégés, licence" },
 } as const;
