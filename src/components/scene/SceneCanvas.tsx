@@ -3,9 +3,8 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Color, type Group, Matrix4, type PerspectiveCamera, type PointLight } from "three";
-import { type DeviceKind, type DeviceModel, devices, loadDevice } from "./devices";
+import { type DeviceModel, devices, loadDevice } from "./devices";
 import {
-  between,
   CAMERA_DISTANCE,
   createLayout,
   createPose,
@@ -18,10 +17,11 @@ import {
   toMatrix3d,
   visibleRect,
 } from "./geometry";
+import { currentDevice, type DeviceKind, PHONE_QUERY } from "./models";
 import { createBackdrop, createStudio } from "./studio";
 
 export type SceneElements = Record<
-  "root" | "stage" | "hero" | "name" | "lead" | "notch" | "inner" | "wall",
+  "root" | "stage" | "hero" | "sketch" | "name" | "lead" | "notch" | "inner" | "wall",
   HTMLElement
 >;
 
@@ -29,8 +29,6 @@ const ARRIVAL_DELAY = 350;
 const ARRIVAL_DURATION = 1500;
 const NEAR = 5;
 const FAR = 18;
-// Même limite que le CSS de Scene.module.css.
-const PHONE_QUERY = "(max-width: 599px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Écran allumé : exactement la couleur du fond de la page, une fois passée par le rendu des tons. */
@@ -77,9 +75,7 @@ function Rig({
   const invalidate = useThree((state) => state.invalidate);
   const resizeCanvas = useThree((state) => state.setDpr);
 
-  const [kind, setKind] = useState<DeviceKind>(() =>
-    matchMedia(PHONE_QUERY).matches ? "phone" : "mac",
-  );
+  const [kind, setKind] = useState<DeviceKind>(currentDevice);
   const [model, setModel] = useState<DeviceModel | null>(null);
   const studio = useMemo(() => createStudio(gl), [gl]);
   const backdrop = useMemo(createBackdrop, []);
@@ -104,7 +100,7 @@ function Rig({
     const phone = matchMedia(PHONE_QUERY);
     const reduced = matchMedia(REDUCED_MOTION_QUERY);
     const update = () => {
-      setKind(phone.matches ? "phone" : "mac");
+      setKind(currentDevice());
       motion.reduced = reduced.matches;
       invalidate();
     };
@@ -177,6 +173,10 @@ function Rig({
       motion.arrivalStart = arrived.current || inside ? 0 : null;
       arrived.current = true;
       performance.mark("scene-start");
+      // La barre était une estimation : elle finit sa course quand l'appareil est vraiment prêt.
+      const bar = parts.sketch.querySelector("i") as HTMLElement;
+      const { transform } = getComputedStyle(bar);
+      bar.animate({ transform: [transform, "none"] }, { duration: 250, fill: "forwards" });
       parts.root.dataset.on = "";
       invalidate();
     };
@@ -281,7 +281,7 @@ function Rig({
         clearStyles(parts);
         parts.stage.style.visibility = "hidden";
         parts.name.style.clipPath = "inset(0)";
-        parts.notch.style.opacity = parts.lead.style.opacity = "0";
+        for (const part of [parts.notch, parts.lead, parts.sketch]) part.style.opacity = "0";
       }
       return;
     }
@@ -349,7 +349,14 @@ function Rig({
 }
 
 function clearStyles(parts: SceneElements) {
-  for (const { style } of [parts.inner, parts.name, parts.notch, parts.lead, parts.wall]) {
+  for (const { style } of [
+    parts.inner,
+    parts.sketch,
+    parts.name,
+    parts.notch,
+    parts.lead,
+    parts.wall,
+  ]) {
     style.transform = style.clipPath = style.opacity = "";
   }
   parts.name.firstElementChild?.removeAttribute("style");
@@ -357,7 +364,7 @@ function clearStyles(parts: SceneElements) {
 }
 
 function placeHtml(
-  { stage, inner, wall, name, lead, notch }: SceneElements,
+  { stage, inner, wall, sketch, name, lead, notch }: SceneElements,
   layout: Layout,
   device: (typeof devices)[DeviceKind],
   travel: number,
@@ -387,14 +394,17 @@ function placeHtml(
   wall.style.width = `${rect.width}px`;
   wall.style.height = `${rect.height * 2}px`;
 
-  // Le nom part de sa place dans la page et ne fait que s'incliner : l'écran vient se placer derrière.
+  sketch.style.opacity = String(
+    (1 - smoothstep(...device.sketchOut, arrival)) * (1 - smoothstep(0, 0.05, travel)),
+  );
+  // Le nom attend l'écran, déjà incliné à sa place par le CSS (--tilted).
   // Il est écrit à sa taille finale puis réduit, sinon le navigateur l'agrandirait et il serait flou.
   const title = name.firstElementChild as HTMLElement;
   title.style.left = `${layout.name.x}px`;
   title.style.top = `${layout.name.y}px`;
   title.style.fontSize = `${layout.name.fontSize}px`;
   const landed = screenProjection(layout, createPose(layout, device, travel, 1), rect.y);
-  name.style.transform = toMatrix3d(between(layout.flatName, landed, arrival));
+  name.style.transform = toMatrix3d(landed);
   name.style.clipPath = toClipPath(rect, radius);
   name.style.opacity = String(1 - smoothstep(...device.nameOut, travel));
   lead.style.opacity = String(1 - smoothstep(0.04, 0.2, travel));

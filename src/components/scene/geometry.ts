@@ -56,8 +56,6 @@ export type Layout = {
   fullScale: number;
   /** Centre du nom dans la bande de contenu qui défile sur l'écran. */
   name: { x: number; y: number; fontSize: number };
-  /** Le nom à plat, à la place que lui donne le CSS. */
-  flatName: Projection;
   at: { x: number; y: number };
 };
 
@@ -102,11 +100,6 @@ export function createLayout({ width, height, name }: Measures, framing: Framing
     restScale,
     fullScale,
     name: stripName,
-    flatName: [
-      [shrink, 0, 0],
-      [0, shrink, 0],
-      [name.x - stripName.x * shrink, name.y - stripName.y * shrink, 1],
-    ],
     at: { x: width / 2, y: 0 },
   };
   // L'appareil se place autour du nom déjà affiché : sa hauteur est celle qui fait coïncider les deux.
@@ -180,15 +173,6 @@ const rotate = (a: number, b: number, angle: number): [number, number] => {
 export function project([a, b, o]: Projection, { x, y }: { x: number; y: number }) {
   const at = (i: 0 | 1 | 2) => a[i] * x + b[i] * y + o[i];
   return [at(0) / at(2), at(1) / at(2)] as const;
-}
-
-/** Passage progressif de `from` à `to`, `t` allant de 0 à 1. */
-export function between(from: Projection, to: Projection, t: number): Projection {
-  const column = (i: 0 | 1 | 2): Column => {
-    const at = (j: 0 | 1 | 2) => mix(from[i][j] / from[2][2], to[i][j] / to[2][2], t);
-    return [at(0), at(1), at(2)];
-  };
-  return [column(0), column(1), column(2)];
 }
 
 /** Vrai si l'écran montre sa face, faux s'il est vu de dos (capot encore fermé). */

@@ -9,11 +9,10 @@ import {
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Framing } from "./geometry";
+import { type DeviceKind, downloadModel } from "./models";
 
 // Tout ce qui dépend des modèles est ici : pour en changer, remplacer le fichier .glb et son entrée.
 // MacBook : « MacBook Pro PROLED XDR », Ranguel. iPhone : « iPhone 12 Pro », DatSketch. Sketchfab, CC BY 4.0, allégés.
-
-export type DeviceKind = "mac" | "phone";
 
 export type DeviceModel = {
   object: Group;
@@ -24,9 +23,10 @@ export type DeviceModel = {
 };
 
 type Device = Framing & {
-  url: string;
   /** Encoche redessinée par-dessus le HTML, en part de la taille de l'écran. */
   notch: { left: number; top: number; width: number; height: number; radius: string };
+  /** Partie de l'arrivée où la silhouette laisse place à l'appareil. */
+  sketchOut: [number, number];
   /** Partie du trajet où le nom s'efface, pour ne pas passer sous l'encoche. */
   nameOut: [number, number];
   /** Couleur de l'écran éteint. */
@@ -127,7 +127,6 @@ function preparePhone(root: Group): DeviceModel {
 
 export const devices: Record<DeviceKind, Device> = {
   mac: {
-    url: "/models/macbook.glb",
     screen: { halfWidth: 1.4626, halfHeight: 0.9622, cornerRadius: 0.07, hinge: 1.06 },
     nameSize: 0.142,
     cropTop: 0,
@@ -136,6 +135,7 @@ export const devices: Record<DeviceKind, Device> = {
     zoom: [0.2, 0.98],
     slide: [0.24, 0.74],
     notch: { left: 0.439, top: 0, width: 0.122, height: 0.034, radius: "0 0 6% 6% / 0 0 32% 32%" },
+    sketchOut: [0.5, 1], // le capot vient se poser dedans
     nameOut: [1, 2], // jamais : l'encoche est petite et le nom loin d'elle
     off: new Color(0x060709),
     lightUp: [0, 0.35],
@@ -143,7 +143,6 @@ export const devices: Record<DeviceKind, Device> = {
     prepare: prepareMac,
   },
   phone: {
-    url: "/models/iphone.glb",
     screen: { halfWidth: 0.4766, halfHeight: 1.0243, cornerRadius: 0.1215, hinge: 0 },
     nameSize: 0.3,
     // L'encoche sort par le haut : elle ne passe jamais devant le contenu.
@@ -160,22 +159,22 @@ export const devices: Record<DeviceKind, Device> = {
       height: 0.043,
       radius: "0 0 10% 10% / 0 0 54% 54%",
     },
+    sketchOut: [0, 0.05],
     nameOut: [0.2, 0.28],
-    // Assez clair pour que le nom, déjà posé dessus, reste lisible avant l'allumage.
-    off: new Color(0x8a9099),
-    lightUp: [0, 1],
+    // Allumé dès le début : après la silhouette claire, un écran éteint clignoterait.
+    off: new Color(0xffffff),
+    lightUp: [-1, 0],
     glow: 0,
     prepare: preparePhone,
   },
 };
 
-// Une promesse par modèle : deux demandes simultanées ne le chargent qu'une fois.
+// Une promesse par modèle : deux demandes simultanées ne le préparent qu'une fois.
 const models: Partial<Record<DeviceKind, Promise<DeviceModel>>> = {};
 
 export function loadDevice(kind: DeviceKind) {
-  models[kind] ??= new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(devices[kind].url)
+  models[kind] ??= downloadModel(kind)
+    .then((file) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, ""))
     .then((gltf) => devices[kind].prepare(gltf.scene));
   return models[kind];
 }

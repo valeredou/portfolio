@@ -14,6 +14,7 @@ const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Valè
 const job = (page: Page) => page.getByText("Développeur front-end freelance.");
 const firstTile = (page: Page) => page.getByRole("link", { name: "Mobility Business" });
 const menu = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name });
+const sketch = (page: Page) => page.locator("[data-part=sketch]");
 const sceneCanvas = (page: Page) => page.locator("[data-part=stage] canvas");
 
 const runway = (page: Page) =>
@@ -105,6 +106,7 @@ test.describe("sans JavaScript", () => {
     await expect(title(page)).toBeInViewport();
     await expect(job(page)).toBeInViewport();
     await expect(sceneCanvas(page)).toHaveCount(0);
+    await expect(sketch(page)).toBeHidden();
     const gap = await page.locator("[data-part=hero]").boundingBox();
     expect(gap?.height).toBeLessThan(500);
     await expect(firstTile(page)).toBeVisible();
@@ -122,12 +124,17 @@ for (const [device, viewport] of Object.entries(sizes)) {
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
+      let downloads = 0;
       await page.route("**/*.glb", async (route) => {
+        downloads++;
         await held;
         await route.continue();
       });
       await page.goto(path);
       await expect(title(page)).toBeInViewport({ ratio: 1 });
+      // En attendant l'appareil, sa silhouette entoure déjà le nom.
+      await expect(sketch(page).locator("i")).toBeInViewport();
+      const waiting = await title(page).boundingBox();
       await expect(job(page)).toBeInViewport({ ratio: 1 });
       await expect(menu(page, "Projets")).toBeInViewport({ ratio: 1 });
       const before = await center(page);
@@ -137,11 +144,18 @@ for (const [device, viewport] of Object.entries(sizes)) {
       const { x, y } = await start;
       expect(Math.hypot(x - before.x, y - before.y)).toBeLessThan(1);
 
-      // Ensuite il ne fait que s'incliner sur place.
       await settle(page);
       const after = await center(page);
       expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(4);
       await expect(job(page)).toBeInViewport({ ratio: 1 });
+      // Même inclinaison en CSS (--tilted) et dans la scène (devices.ts).
+      const tilted = await title(page).boundingBox();
+      if (!waiting || !tilted) throw new Error("nom invisible");
+      for (const side of ["x", "y", "width", "height"] as const) {
+        expect(Math.abs(tilted[side] - waiting[side]), side).toBeLessThan(5);
+      }
+      await expect(sketch(page)).toHaveCSS("opacity", "0");
+      expect(downloads).toBe(1);
     });
 
     test("rien n'est dessiné au repos ni à l'intérieur, et la fin du trajet tombe pile", async ({
@@ -312,6 +326,7 @@ test("sans WebGL ou sans modèle, la page reste complète", async ({ page }) => 
   await expect(page.locator("[data-flat]")).toBeAttached({ timeout: 30_000 });
   await expect(title(page)).toBeInViewport();
   await expect(sceneCanvas(page)).toHaveCount(0);
+  await expect(sketch(page)).toBeHidden();
 
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

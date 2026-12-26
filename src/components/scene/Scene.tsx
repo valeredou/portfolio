@@ -2,6 +2,7 @@
 
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { startMenuScroll } from "./menuScroll";
+import { currentDevice, downloadModel } from "./models";
 import styles from "./Scene.module.css";
 import type { SceneElements } from "./SceneCanvas";
 
@@ -48,6 +49,7 @@ export function Scene({
       root: root.current,
       stage: find("stage"),
       hero: find("hero"),
+      sketch: find("sketch"),
       name: find("name"),
       lead: find("lead"),
       notch: find("notch"),
@@ -56,7 +58,12 @@ export function Scene({
     };
     const unmounted = new AbortController();
     startMenuScroll(root.current, elements.current.inner, unmounted.signal);
-    const load = () => setState(hasWebGL() ? "loading" : "flat");
+    const load = () => {
+      if (!hasWebGL()) return setState("flat");
+      setState("loading");
+      // Un échec est traité par SceneCanvas, qui attend le même téléchargement.
+      if (!matchMedia(LOW_QUERY).matches) downloadModel(currentDevice()).catch(() => {});
+    };
     if (document.readyState === "complete") load();
     else addEventListener("load", load, { once: true });
     return () => {
@@ -92,6 +99,14 @@ export function Scene({
         </div>
       </div>
       <div className={styles.hero} data-part="hero">
+        <div className={styles.sketch} data-part="sketch" aria-hidden="true">
+          <div className={styles.base} />
+          <div className={styles.lid}>
+            <div className={styles.bar}>
+              <i />
+            </div>
+          </div>
+        </div>
         <div className={styles.name} data-part="name">
           <h1>{name}</h1>
         </div>
