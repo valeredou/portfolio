@@ -21,6 +21,7 @@
   padding: 20px;
   border-radius: var(--radius-m);
   background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
   text-decoration: none;
 }
 
@@ -32,6 +33,7 @@
 
 [data-glass] .projects a {
   background: none;
+  box-shadow: none;
 }
 
 .projects a:focus-visible {

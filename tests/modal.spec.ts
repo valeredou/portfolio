@@ -317,9 +317,7 @@ async function worstContrast(page: Page) {
 }
 
 for (const width of [390, 1440]) {
-  test(`contraste d'au moins 4,5 sur le verre et le quadrillage à ${width} px`, async ({
-    page,
-  }) => {
+  test(`contraste d'au moins 4,5 sur le verre et les points à ${width} px`, async ({ page }) => {
     test.setTimeout(180_000);
     await setGlass(page, true);
     await page.emulateMedia({ reducedMotion: "reduce" });

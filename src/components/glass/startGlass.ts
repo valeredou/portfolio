@@ -42,8 +42,8 @@ async function createProgram(gl: WebGL2RenderingContext, fragment: string) {
 }
 
 /**
- * Dessine le quadrillage et le verre derrière le contenu du parent du canvas :
- * `data-pane` marque une case en verre, `data-calm` un texte posé sur le quadrillage,
+ * Dessine le fond à points et le verre derrière le contenu du parent du canvas :
+ * `data-pane` marque une case en verre, `data-calm` un texte posé sur les points,
  * et un `<dialog>` ouvert devient le panneau vers lequel le verre actif grandit.
  * `canvas[data-ground]`, facultatif, reçoit le même fond là où il déborde de la page : une image fixe.
  * Le parent peut être transformé en 3D, mais pas l'élément dans lequel il est positionné.
@@ -225,7 +225,7 @@ export async function startGlass(canvas: HTMLCanvasElement, unmounted: AbortSign
     if (!ground || !groundChanged()) return;
     const [x, y, w, h] = rect(ground);
     drawnGround = [x, y, w, h].join();
-    // Sur grand écran, il est vu réduit de moitié : plus de pixels ou des lignes plus fines papilloteraient.
+    // Sur grand écran, il est vu réduit de moitié : plus de pixels ou des points plus fins papilloteraient.
     const wide = container.clientWidth >= 600;
     const ratio = wide ? 1 : Math.min(devicePixelRatio, 2);
     gl.uniform1f(u.thick, wide ? 1 : 0);

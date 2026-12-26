@@ -134,21 +134,20 @@
   background: var(--color-background);
 }
 
-/* Quadrillage de la page prolongé jusqu'ici, voir startGlass. */
+/* Points de la page prolongés jusqu'ici, voir startGlass. */
 .wall canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Place du nom, au milieu du premier des deux écrans : le quadrillage s'y efface. */
+/* Place du nom, au milieu du premier des deux écrans : les points s'y effacent. Sans transform, que startGlass ne voit pas. */
 .wall [data-calm] {
   position: absolute;
-  top: 25%;
-  left: 50%;
+  top: 23%;
+  left: 16%;
   width: 68%;
   height: 4%;
-  transform: translate(-50%, -50%);
 }
 
 .root:not([data-on]) :is(.wall, .notch) {
@@ -179,6 +178,8 @@
   }
 
   .wall [data-calm] {
+    top: 20%;
+    left: 5%;
     width: 90%;
     height: 10%;
   }

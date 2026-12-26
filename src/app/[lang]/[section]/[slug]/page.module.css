@@ -16,4 +16,5 @@
 .panel {
   border-radius: var(--radius-l);
   background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
 }
