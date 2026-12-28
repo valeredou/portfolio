@@ -2,8 +2,10 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { type Group, Matrix4, type PerspectiveCamera } from "three";
+import { type Group, Matrix4, type Object3D, type PerspectiveCamera } from "three";
 import { type DeviceModel, devices, loadDevice } from "./devices";
+import { loadAvatar } from "./drops/avatar";
+import { createDrops, HANDOFF } from "./drops/drops";
 import {
   ARRIVAL_END,
   approach,
@@ -23,7 +25,7 @@ import { currentDevice, type DeviceKind, PHONE_QUERY } from "./models";
 import { createBackdrop, createStudio } from "./studio";
 
 export type SceneElements = Record<
-  "root" | "stage" | "hero" | "paper" | "name" | "lead" | "notch" | "inner" | "wall",
+  "root" | "stage" | "hero" | "paper" | "name" | "lead" | "notch" | "inner" | "wall" | "links",
   HTMLElement
 >;
 
@@ -66,7 +68,10 @@ function Rig({
   onError,
   dpr,
   setDpr,
-}: Props & { dpr: number; setDpr: (dpr: number) => void }) {
+}: Props & {
+  dpr: number;
+  setDpr: (dpr: number) => void;
+}) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -78,6 +83,12 @@ function Rig({
   const studio = useMemo(() => createStudio(gl), [gl]);
   const backdrop = useMemo(createBackdrop, []);
   const rig = useRef<Group>(null);
+  const [avatar, setAvatar] = useState<Object3D | null>(null);
+  const drops = useMemo(() => {
+    const links = elements.current?.links;
+    return links && avatar ? createDrops(kind, gl, invalidate, links, avatar) : null;
+  }, [avatar, elements, gl, invalidate, kind]);
+  useEffect(() => drops?.start(), [drops]);
 
   // État du mouvement, hors de React : il change à chaque image.
   const motion = useRef({
@@ -145,8 +156,12 @@ function Rig({
   useEffect(() => {
     let current = true;
     setModel(null);
-    loadDevice(kind).then(
-      (loaded) => current && setModel(loaded),
+    Promise.all([loadDevice(kind), loadAvatar()]).then(
+      ([loaded, avatar]) => {
+        if (!current) return;
+        setModel(loaded);
+        setAvatar(avatar);
+      },
       (error) => current && onError(error),
     );
     return () => {
@@ -243,6 +258,7 @@ function Rig({
       motion.started = false;
       if (!parts) return;
       delete parts.root.dataset.on;
+      delete parts.links.dataset.ready;
       clearStyles(parts);
     };
   }, [elements, motion]);
@@ -274,14 +290,14 @@ function Rig({
         parts.stage.style.visibility = "hidden";
         parts.name.style.clipPath = "inset(0)";
         for (const part of [parts.notch, parts.lead, parts.paper]) part.style.opacity = "0";
+        drops?.update(null);
       }
       return;
     }
 
     motion.arrivalStart ??= now;
-    const seconds = motion.reduced
-      ? ARRIVAL_END
-      : Math.min((now - motion.arrivalStart - ARRIVAL_DELAY) / 1000, ARRIVAL_END);
+    const since = (now - motion.arrivalStart - ARRIVAL_DELAY) / 1000;
+    const seconds = motion.reduced ? ARRIVAL_END : Math.min(since, ARRIVAL_END);
     const arrival = arrivalAt(seconds);
     const device = devices[kind];
     // Le choc : l'appareil recule, et l'écran bascule un peu sur sa charnière.
@@ -302,10 +318,7 @@ function Rig({
       overshoot: Math.max(0, y - runway),
       left: arrival.device,
       height: Math.max(arrival.name - Math.max(arrival.device, 0), 0),
-      shown: Math.max(
-        smoothstep(ARRIVAL_END - 0.3, ARRIVAL_END, seconds),
-        smoothstep(0, 0.04, travel),
-      ),
+      shown: smoothstep(HANDOFF, HANDOFF + 0.03, travel),
     });
 
     if (model && rig.current) {
@@ -327,6 +340,12 @@ function Rig({
       placeRig(rig.current, pose, layout.screen.hinge);
       setProjection(camera as PerspectiveCamera, layout, pose);
     }
+    const busy = drops?.update({
+      ...{ layout, pose, travel, elapsed },
+      camera: camera as PerspectiveCamera,
+      seconds: since,
+      reduced: motion.reduced,
+    });
     // Appareil trop lent : moins de pixels, même mouvement. 30 images/s peut être l'économie d'énergie de
     // l'iPhone : la seconde baisse attend donc un vrai ralentissement.
     if (elapsed < 1000) {
@@ -352,8 +371,9 @@ function Rig({
     gl.render(scene, camera);
     gl.setRenderTarget(null);
     gl.render(backdrop.scene, camera);
+    drops?.draw(backdrop.scene, camera as PerspectiveCamera);
 
-    if (travel === goal && seconds === ARRIVAL_END) {
+    if (travel === goal && seconds === ARRIVAL_END && !busy) {
       motion.lastFrame = 0;
       return;
     }
@@ -367,6 +387,7 @@ function Rig({
       <group ref={rig} matrixAutoUpdate={false}>
         <pointLight args={[0xdfe8ff, devices[kind].glow, 5, 1.6]} position={[0, 0.1, 1]} />
         {model && <primitive object={model.object} />}
+        {drops && <primitive object={drops.object} />}
       </group>
     </>
   );
@@ -419,7 +440,7 @@ function placeHtml(
     left: number;
     /** Hauteur du nom au-dessus de l'écran, de 0 à 1. */
     height: number;
-    /** Opacité de l'intérieur : pendant l'arrivée, l'écran 3D dessine lui-même les points et leur onde. */
+    /** Opacité de l'intérieur : avant, l'écran 3D dessine lui-même les points, sous les gouttes. */
     shown: number;
   },
 ) {

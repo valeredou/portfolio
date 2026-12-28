@@ -27,13 +27,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HomePage({ params }: Props) {
   const { lang } = await params;
-  const { job, tagline, sections, projects, projectPage, path, contact, credits } = contents[lang];
+  const { job, tagline, sections, projects, projectPage, path, contact, credits, emailLink } =
+    contents[lang];
 
   return (
     <>
       <Header lang={lang} />
       <main id="main" tabIndex={-1} className={styles.main}>
-        <Scene name={name} lead={`${job} ${tagline}`}>
+        <Scene
+          name={name}
+          lead={`${job} ${tagline}`}
+          links={[
+            { label: "GitHub", href: github },
+            { label: "LinkedIn", href: linkedin },
+            { label: emailLink, href: `mailto:${email}` },
+            { label: sections.path.title, href: `#${sections.path.id}` },
+          ]}
+        >
           <Glass />
           <section id={sections.projects.id} aria-labelledby="projects-title">
             <h2 id="projects-title" data-calm>

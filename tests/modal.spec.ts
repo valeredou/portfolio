@@ -254,6 +254,7 @@ async function worstContrast(page: Page) {
   const texts: Text[] = await page.evaluate(() => {
     const root = document.querySelector("dialog[open]") ?? document.body;
     const nav = document.querySelector("nav")?.getBoundingClientRect();
+    const bar = document.querySelector("[data-lens]")?.getBoundingClientRect();
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const found = [];
     while (walker.nextNode()) {
@@ -265,8 +266,15 @@ async function worstContrast(page: Page) {
       for (const r of range.getClientRects()) {
         const underNav =
           nav && !parentElement.closest("nav") && r.top < nav.bottom && r.right > nav.left;
+        const underBar =
+          bar?.width &&
+          !parentElement.closest("[data-part=links]") &&
+          r.bottom > bar.top &&
+          r.top < bar.bottom &&
+          r.right > bar.left &&
+          r.left < bar.right;
         const outside = r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.width < 1;
-        if (underNav || outside) continue;
+        if (underNav || underBar || outside) continue;
         // Vu de dehors, l'écran de l'appareil découpe le contenu : seul compte le texte qui dépasse.
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         if (!parentElement.contains(hit)) continue;

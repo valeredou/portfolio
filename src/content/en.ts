@@ -93,6 +93,7 @@ export const en: Content = {
       text: "More than five years, around two of them on e\u2011survey",
     },
   ],
+  emailLink: "Email",
   contact: {
     cta: "Let's talk about your project",
     context: "Freelance, based in Lille, France",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { type Link, Links } from "./drops/Links";
 import { startMenuScroll } from "./menuScroll";
 import { currentDevice, downloadModel } from "./models";
 import styles from "./Scene.module.css";
@@ -20,10 +21,12 @@ const LOW_QUERY = "(max-height: 499px) and (orientation: landscape)";
 export function Scene({
   name,
   lead,
+  links,
   children,
 }: {
   name: string;
   lead: string;
+  links: Link[];
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -55,6 +58,7 @@ export function Scene({
       notch: find("notch"),
       inner: find("inner"),
       wall: find("wall"),
+      links: find("links"),
     };
     const unmounted = new AbortController();
     startMenuScroll(root.current, elements.current.inner, unmounted.signal);
@@ -109,6 +113,7 @@ export function Scene({
         <div className={styles.notch} data-part="notch" aria-hidden="true">
           <div />
         </div>
+        <Links links={links} />
       </div>
       <div className={styles.pin}>
         <div className={styles.inner} data-part="inner">

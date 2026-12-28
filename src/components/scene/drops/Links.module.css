@@ -1,0 +1,191 @@
+/* La barre, à sa place finale. Ses gouttes en sortent tant qu'on n'est pas entré dans l'écran. Voir dock.ts. */
+.dock {
+  --glass: 0;
+  position: fixed;
+  z-index: 3;
+  /* Un point, en haut à gauche de la barre de 216 x 60 px : tout est placé par rapport à lui. */
+  bottom: calc(22px + 60px);
+  left: calc(50% - 108px);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.dock:not([data-ready="true"]) {
+  display: none;
+}
+
+/* Entre deux liens, un clic ne traverse pas la barre. */
+.dock[data-docked="true"] .lens {
+  pointer-events: auto;
+}
+
+.dock :is(.shadows, .lens, .edge) {
+  opacity: var(--glass);
+}
+
+.shadows i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 99px;
+  box-shadow: var(--shadow-panel);
+}
+
+/* Le verre du menu, un peu plus blanc : les logos passent au-dessus du clavier noir. */
+.lens {
+  position: absolute;
+  background: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+}
+
+.edge {
+  position: absolute;
+  fill: none;
+}
+
+.edge [data-shade] {
+  stroke: rgb(20 28 40 / 4.5%);
+  translate: 0 -2px;
+}
+
+.dock a {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 99px;
+  pointer-events: auto;
+}
+
+/* La couleur n'existe que sous la goutte visée. Dehors, c'est la 3D qui la dessine. */
+.dock a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+
+.dock li:nth-child(1) {
+  --tint: rgb(186 196 222 / 55%);
+}
+
+.dock li:nth-child(2) {
+  --tint: rgb(150 200 255 / 50%);
+}
+
+.dock li:nth-child(3) {
+  --tint: rgb(255 200 160 / 55%);
+}
+
+.dock li:nth-child(4) {
+  --tint: rgb(255 214 130 / 55%);
+}
+
+.dock a[data-active="true"]::before {
+  opacity: var(--glass);
+}
+
+.dock canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  opacity: var(--logo, 0);
+  transition: scale 0.35s linear(0, 0.5 18%, 1.02 36%, 1.09 46%, 1.03 64%, 0.99 80%, 1);
+}
+
+.dock canvas[data-blue] {
+  opacity: 0;
+}
+
+.dock a[data-active="true"] canvas[data-blue] {
+  opacity: var(--logo, 0);
+}
+
+.dock a[data-active="true"] canvas {
+  scale: 1.1;
+}
+
+.dock a:active {
+  scale: none;
+}
+
+.dock a:active canvas {
+  scale: 0.94;
+  transition: scale 0.1s ease-out;
+}
+
+/* Le nom du lien n'apparaît que sur l'objet visé : à gauche de l'écran, puis au-dessus de la barre. */
+.dock span {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 14px);
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 86%);
+  box-shadow: var(--shadow-panel);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 -50%;
+  transition: opacity 0.15s ease-out;
+  pointer-events: none;
+}
+
+.dock[data-docked="true"] span {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.dock a[data-active="true"] span {
+  opacity: 1;
+}
+
+/* Sous la modale, il ne reste que le fond. */
+:root:has(dialog[open]) .dock {
+  visibility: hidden;
+}
+
+/* La barre ne cache pas l'élément au focus. */
+:root:has(.dock[data-ready="true"]) {
+  scroll-padding-bottom: 104px;
+}
+
+@media (max-width: 599px) {
+  .dock {
+    bottom: calc(14px + 60px);
+  }
+
+  /* Pas de place à côté de l'iPhone ; le nom reste lu par les lecteurs d'écran. */
+  .dock:not([data-docked="true"]) a span {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock :is(.shadows, .lens, .edge, canvas, a::before) {
+    transition: opacity 0.2s;
+  }
+
+  .dock a canvas,
+  .dock a:active canvas {
+    scale: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .lens {
+    background: #fafbfc;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
