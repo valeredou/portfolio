@@ -19,8 +19,8 @@ export type Framing = {
   cropTop: number;
   /** Pose au repos, que le défilement ramène de face. */
   rest: { yaw: number; pitch: number; tilt: number; lift: number };
-  /** Inclinaison de l'écran avant l'arrivée. */
-  startTilt: number;
+  /** De combien l'écran bascule quand le nom s'y pose. */
+  flex: number;
   /** Parties du trajet où l'écran grandit, et où le nom laisse place aux rubriques. */
   zoom: [number, number];
   slide: [number, number];
@@ -51,6 +51,8 @@ export type Layout = {
   /** Milieu de l'écran dans la fenêtre à la fin du trajet. */
   endY: number;
   slide: [number, number];
+  /** Du nom aux rubriques, dans la bande de contenu : un multiple de DOT_PITCH, pour des points alignés sur la page. */
+  gap: number;
   /** Pixels par unité : au repos, puis à la fin du trajet. */
   restScale: number;
   fullScale: number;
@@ -66,6 +68,8 @@ type Column = [number, number, number];
 export type Projection = [Column, Column, Column];
 
 export const CAMERA_DISTANCE = 11;
+/** Écart des points, comme dans glass/shader.ts et .paper. */
+const DOT_PITCH = 22;
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smoothstep = (from: number, to: number, x: number) => {
@@ -86,9 +90,10 @@ export function createLayout({ width, height, name }: Measures, framing: Framing
   const restScale = name.fontSize / (framing.nameSize * 2 * halfWidth);
   const shrink = restScale / fullScale;
   const endY = (height - cropTop * screen.height) / 2;
+  const gap = Math.ceil(screen.height / DOT_PITCH) * DOT_PITCH;
   const stripName = {
     x: width / 2,
-    y: endY - screen.height,
+    y: endY - gap,
     fontSize: name.fontSize / shrink,
   };
   const layout: Layout = {
@@ -97,29 +102,21 @@ export function createLayout({ width, height, name }: Measures, framing: Framing
     screen,
     endY,
     slide,
+    gap,
     restScale,
     fullScale,
     name: stripName,
     at: { x: width / 2, y: 0 },
   };
   // L'appareil se place autour du nom déjà affiché : sa hauteur est celle qui fait coïncider les deux.
-  const atRest = screenProjection(
-    layout,
-    createPose(layout, framing, 0, 1),
-    visibleRect(layout, 0).y,
-  );
+  const atRest = screenProjection(layout, createPose(layout, framing, 0), visibleRect(layout, 0).y);
   const [, y] = project(atRest, layout.name);
   layout.at.y = name.y - y;
   return layout;
 }
 
-/** `travel` : trajet du défilement, de 0 à 1. `arrival` : ouverture du MacBook ou rotation de l'iPhone. */
-export function createPose(
-  layout: Layout,
-  framing: Framing,
-  travel: number,
-  arrival: number,
-): Pose {
+/** `travel` : trajet du défilement, de 0 à 1. */
+export function createPose(layout: Layout, framing: Framing, travel: number): Pose {
   const { rest } = framing;
   const facing = 1 - smoothstep(0, 0.42, travel);
   const zoom = smoothstep(...framing.zoom, travel);
@@ -129,16 +126,55 @@ export function createPose(
     y: mix(layout.at.y, layout.endY, zoom),
     yaw: rest.yaw * facing,
     pitch: rest.pitch * facing,
-    tilt: mix(framing.startTilt, rest.tilt * facing, arrival),
+    tilt: rest.tilt * facing,
     lift: rest.lift * facing,
   };
 }
 
+/** Moment où le nom touche l'écran, puis fin de l'arrivée, en secondes. */
+const LANDING = 1.05;
+export const ARRIVAL_END = 2.5;
+
+/**
+ * L'arrivée : la page recule et devient l'écran de l'appareil. Le nom reste en avant, puis tombe à sa place.
+ * `device` et `name` : chemin restant, de 1 (à plat, sur toute la page) à 0 (au repos).
+ * `push` : recul de l'appareil sous le poids du nom. `ripple` : secondes depuis le contact.
+ */
+export function arrivalAt(seconds: number) {
+  const t = Math.max(seconds, 0);
+  const fall = Math.min(Math.max((t - 0.12) / (LANDING - 0.12), 0), 1);
+  const ripple = Math.max(t - LANDING, 0);
+  return {
+    device:
+      t < ARRIVAL_END ? Math.exp(-5 * t) * (Math.cos(3.6 * t) + (5 / 3.6) * Math.sin(3.6 * t)) : 0,
+    name: 1 - fall ** 2.4,
+    push: t < ARRIVAL_END ? 1.6 * Math.exp(-6.5 * ripple) * Math.sin(14 * ripple) : 0,
+    ripple,
+  };
+}
+
+/** Pose à `left` du chemin entre `pose` et une vue de face : `scale`, `x`, `y`. */
+export function approach(
+  pose: Pose,
+  from: { scale: number; x: number; y: number },
+  left: number,
+): Pose {
+  return {
+    scale: pose.scale * (from.scale / pose.scale) ** left,
+    x: mix(pose.x, from.x, left),
+    y: mix(pose.y, from.y, left),
+    yaw: pose.yaw * (1 - left),
+    pitch: pose.pitch * (1 - left),
+    tilt: pose.tilt * (1 - left),
+    lift: pose.lift * (1 - left),
+  };
+}
+
 /** Partie de la bande de contenu visible sur l'écran : le nom d'abord, puis les rubriques. */
-export function visibleRect({ width, screen, endY, slide }: Layout, travel: number): Rect {
+export function visibleRect({ width, screen, endY, slide, gap }: Layout, travel: number): Rect {
   return {
     x: (width - screen.width) / 2,
-    y: endY - screen.height / 2 - (1 - smoothstep(...slide, travel)) * screen.height,
+    y: endY - screen.height / 2 - (1 - smoothstep(...slide, travel)) * gap,
     width: screen.width,
     height: screen.height,
   };
@@ -174,13 +210,6 @@ export function project([a, b, o]: Projection, { x, y }: { x: number; y: number 
   const at = (i: 0 | 1 | 2) => a[i] * x + b[i] * y + o[i];
   return [at(0) / at(2), at(1) / at(2)] as const;
 }
-
-/** Vrai si l'écran montre sa face, faux s'il est vu de dos (capot encore fermé). */
-export const isFacing = ([a, b, o]: Projection) =>
-  a[0] * (b[1] * o[2] - b[2] * o[1]) -
-    b[0] * (a[1] * o[2] - a[2] * o[1]) +
-    o[0] * (a[1] * b[2] - a[2] * b[1]) >
-  0;
 
 /** `down` : décalage ajouté vers le bas, en pixels de la fenêtre. */
 export function toMatrix3d(projection: Projection, down = 0) {

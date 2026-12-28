@@ -2,13 +2,15 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { Color, type Group, Matrix4, type PerspectiveCamera, type PointLight } from "three";
+import { type Group, Matrix4, type PerspectiveCamera } from "three";
 import { type DeviceModel, devices, loadDevice } from "./devices";
 import {
+  ARRIVAL_END,
+  approach,
+  arrivalAt,
   CAMERA_DISTANCE,
   createLayout,
   createPose,
-  isFacing,
   type Layout,
   type Pose,
   screenProjection,
@@ -21,23 +23,19 @@ import { currentDevice, type DeviceKind, PHONE_QUERY } from "./models";
 import { createBackdrop, createStudio } from "./studio";
 
 export type SceneElements = Record<
-  "root" | "stage" | "hero" | "sketch" | "name" | "lead" | "notch" | "inner" | "wall",
+  "root" | "stage" | "hero" | "paper" | "name" | "lead" | "notch" | "inner" | "wall",
   HTMLElement
 >;
 
-const ARRIVAL_DELAY = 350;
-const ARRIVAL_DURATION = 1500;
+/** Le temps que la première image, identique à la page, soit à l'écran. */
+const ARRIVAL_DELAY = 100;
 const NEAR = 5;
 const FAR = 18;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
-/** Écran allumé : exactement la couleur du fond de la page, une fois passée par le rendu des tons. */
-const pageColor = (element: HTMLElement) =>
-  new Color(getComputedStyle(element).backgroundColor).addScalar(0.04);
-
 type Props = {
   elements: RefObject<SceneElements | null>;
-  /** L'ouverture ne se joue qu'une fois, même si la scène doit être recréée. */
+  /** L'arrivée ne se joue qu'une fois, même si la scène doit être recréée. */
   arrived: RefObject<boolean>;
   onLost: () => void;
   onError: (error: unknown) => void;
@@ -80,18 +78,18 @@ function Rig({
   const studio = useMemo(() => createStudio(gl), [gl]);
   const backdrop = useMemo(createBackdrop, []);
   const rig = useRef<Group>(null);
-  const glow = useRef<PointLight>(null);
 
   // État du mouvement, hors de React : il change à chaque image.
   const motion = useRef({
     started: false,
     travel: 0,
-    /** Sans valeur jusqu'à la première image : sur une machine lente, elle montrerait l'ouverture déjà avancée. */
+    /** Sans valeur jusqu'à la première image : sur une machine lente, elle montrerait l'arrivée déjà avancée. */
     arrivalStart: 0 as number | null,
     layout: null as Layout | null,
     runway: 1,
     reduced: false,
-    pageColor: new Color(),
+    /** Le nom tel que la page l'affichait en attendant. */
+    waiting: { x: 0, y: 0, fontSize: 0 },
     lastFrame: 0,
     slowFrames: 0,
   }).current;
@@ -123,22 +121,19 @@ function Rig({
       // Remis avant la fin de la mesure : sinon le nom s'afficherait une image à sa taille d'origine.
       const placed = title.style.cssText;
       title.style.cssText = "";
+      root.dataset.measure = "";
       motion.layout = createLayout(
         {
           width: root.clientWidth,
           height: (stage.firstElementChild as HTMLElement).offsetHeight,
-          name: {
-            x: title.offsetLeft,
-            y: title.offsetTop,
-            fontSize: Number.parseFloat(getComputedStyle(title).fontSize),
-          },
+          name: measureName(title),
         },
         devices[kind],
       );
+      delete root.dataset.measure;
       title.style.cssText = placed;
       // 150svh tombe parfois entre deux pixels, où le défilement ne s'arrête pas.
       motion.runway = Math.floor(hero.getBoundingClientRect().height);
-      motion.pageColor = pageColor(parts.inner);
       invalidate();
     };
     measure();
@@ -173,10 +168,7 @@ function Rig({
       motion.arrivalStart = arrived.current || inside ? 0 : null;
       arrived.current = true;
       performance.mark("scene-start");
-      // La barre était une estimation : elle finit sa course quand l'appareil est vraiment prêt.
-      const bar = parts.sketch.querySelector("i") as HTMLElement;
-      const { transform } = getComputedStyle(bar);
-      bar.animate({ transform: [transform, "none"] }, { duration: 250, fill: "forwards" });
+      motion.waiting = measureName(parts.name.firstElementChild as HTMLElement);
       parts.root.dataset.on = "";
       invalidate();
     };
@@ -281,25 +273,57 @@ function Rig({
         clearStyles(parts);
         parts.stage.style.visibility = "hidden";
         parts.name.style.clipPath = "inset(0)";
-        for (const part of [parts.notch, parts.lead, parts.sketch]) part.style.opacity = "0";
+        for (const part of [parts.notch, parts.lead, parts.paper]) part.style.opacity = "0";
       }
       return;
     }
 
     motion.arrivalStart ??= now;
-    const progress = motion.reduced
-      ? 1
-      : Math.min(Math.max((now - motion.arrivalStart - ARRIVAL_DELAY) / ARRIVAL_DURATION, 0), 1);
-    const arrival = progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2;
+    const seconds = motion.reduced
+      ? ARRIVAL_END
+      : Math.min((now - motion.arrivalStart - ARRIVAL_DELAY) / 1000, ARRIVAL_END);
+    const arrival = arrivalAt(seconds);
     const device = devices[kind];
-    const pose = createPose(layout, device, travel, arrival);
-    const lit = smoothstep(...device.lightUp, arrival);
-    placeHtml(parts, layout, device, travel, arrival, pose, Math.max(0, y - runway), lit);
+    // Le choc : l'appareil recule, et l'écran bascule un peu sur sa charnière.
+    const target = createPose(layout, device, travel);
+    const hit = arrival.push * (1 - smoothstep(0, 0.3, travel));
+    target.scale *= 1 - 0.035 * hit;
+    target.tilt += device.flex * hit;
+    const page = { scale: layout.fullScale, x: layout.width / 2, y: layout.endY };
+    const pose = approach(target, page, arrival.device);
+    const { waiting } = motion;
+    const waitingScale = waiting.fontSize / (device.nameSize * 2 * device.screen.halfWidth);
+    const namePose = approach(target, { ...waiting, scale: waitingScale }, arrival.name);
+    placeHtml(parts, layout, device, {
+      travel,
+      pose,
+      namePose,
+      y,
+      overshoot: Math.max(0, y - runway),
+      left: arrival.device,
+      height: Math.max(arrival.name - Math.max(arrival.device, 0), 0),
+      shown: Math.max(
+        smoothstep(ARRIVAL_END - 0.3, ARRIVAL_END, seconds),
+        smoothstep(0, 0.04, travel),
+      ),
+    });
 
-    if (model && rig.current && glow.current) {
-      model.open(arrival);
-      model.screen.color.lerpColors(device.off, motion.pageColor, lit);
-      glow.current.intensity = device.glow * lit;
+    if (model && rig.current) {
+      const { uniforms } = model.panel.material;
+      const still = visibleRect(layout, 0);
+      uniforms.strip.value.set(layout.width / 2, still.y + still.height / 2, layout.fullScale);
+      uniforms.size.value.set(still.width / 2, still.height / 2);
+      uniforms.calm.value.set(device.calm[0], device.calm[1]).multiply(uniforms.size.value);
+      const { notch } = device;
+      const bottom = notch.height * still.height;
+      uniforms.notch.value.set(
+        (notch.width * still.width) / 2,
+        bottom - still.height / 2,
+        notch.corner * bottom,
+      );
+      // Vus réduits sur grand écran, les points grossissent, comme `thick` dans glass/shader.ts.
+      uniforms.thick.value = kind === "mac" ? 2 - Math.min(Math.max(arrival.device, 0), 1) : 1;
+      uniforms.time.value = arrival.ripple;
       placeRig(rig.current, pose, layout.screen.hinge);
       setProjection(camera as PerspectiveCamera, layout, pose);
     }
@@ -329,7 +353,7 @@ function Rig({
     gl.setRenderTarget(null);
     gl.render(backdrop.scene, camera);
 
-    if (travel === goal && progress === 1) {
+    if (travel === goal && seconds === ARRIVAL_END) {
       motion.lastFrame = 0;
       return;
     }
@@ -341,17 +365,23 @@ function Rig({
       <primitive object={studio} attach="environment" />
       <directionalLight args={[0xffffff, 1.1]} position={[-3, 6, 5]} />
       <group ref={rig} matrixAutoUpdate={false}>
-        <pointLight ref={glow} args={[0xdfe8ff, 0, 5, 1.6]} position={[0, 0.1, 1]} />
+        <pointLight args={[0xdfe8ff, devices[kind].glow, 5, 1.6]} position={[0, 0.1, 1]} />
         {model && <primitive object={model.object} />}
       </group>
     </>
   );
 }
 
+const measureName = (title: HTMLElement) => ({
+  x: title.offsetLeft,
+  y: title.offsetTop,
+  fontSize: Number.parseFloat(getComputedStyle(title).fontSize),
+});
+
 function clearStyles(parts: SceneElements) {
   for (const { style } of [
     parts.inner,
-    parts.sketch,
+    parts.paper,
     parts.name,
     parts.notch,
     parts.lead,
@@ -364,26 +394,42 @@ function clearStyles(parts: SceneElements) {
 }
 
 function placeHtml(
-  { stage, inner, wall, sketch, name, lead, notch }: SceneElements,
+  { stage, inner, wall, paper, name, lead, notch }: SceneElements,
   layout: Layout,
   device: (typeof devices)[DeviceKind],
-  travel: number,
-  arrival: number,
-  pose: Pose,
-  /** Pixels déjà défilés au-delà du trajet, tant que le mouvement ne l'a pas rattrapé. */
-  overshoot: number,
-  /** Écran allumé, de 0 à 1. */
-  lit: number,
+  {
+    travel,
+    pose,
+    namePose,
+    y,
+    overshoot,
+    left: remaining,
+    height: nameHeight,
+    shown,
+  }: {
+    travel: number;
+    pose: Pose;
+    /** Avant de se poser, le nom suit son propre chemin. */
+    namePose: Pose;
+    /** Défilement de la page. */
+    y: number;
+    /** Pixels déjà défilés au-delà du trajet, tant que le mouvement ne l'a pas rattrapé. */
+    overshoot: number;
+    /** Recul qu'il reste à faire, de 1 à 0. */
+    left: number;
+    /** Hauteur du nom au-dessus de l'écran, de 0 à 1. */
+    height: number;
+    /** Opacité de l'intérieur : pendant l'arrivée, l'écran 3D dessine lui-même les points et leur onde. */
+    shown: number;
+  },
 ) {
   const rect = visibleRect(layout, travel);
   const radius = layout.screen.radius * (1 - smoothstep(0.8, 1, travel));
   stage.style.visibility = "";
 
-  // L'intérieur suit l'écran ; vu de dos, le capot le cache.
+  // L'intérieur suit l'écran.
   const innerRect = { ...rect, y: rect.y + overshoot };
-  const projection = screenProjection(layout, pose, innerRect.y);
-  const shown = isFacing(projection) ? lit : 0;
-  inner.style.transform = toMatrix3d(projection, overshoot);
+  inner.style.transform = toMatrix3d(screenProjection(layout, pose, innerRect.y), overshoot);
   inner.style.clipPath = toClipPath(innerRect, radius);
   inner.style.opacity = String(shown);
   // Fond fixe qui couvre tout le trajet, découpé par clipPath : le changer ferait repeindre tout le calque.
@@ -392,32 +438,38 @@ function placeHtml(
   wall.style.top = `${still.y}px`;
   wall.style.transform = `translateY(${overshoot}px)`;
   wall.style.width = `${rect.width}px`;
-  wall.style.height = `${rect.height * 2}px`;
+  wall.style.height = `${rect.height + layout.gap}px`;
 
-  sketch.style.opacity = String(
-    (1 - smoothstep(...device.sketchOut, arrival)) * (1 - smoothstep(0, 0.05, travel)),
-  );
-  // Le nom attend l'écran, déjà incliné à sa place par le CSS (--tilted).
+  // La page qui attendait recule avec l'écran, le temps de lui laisser la place.
+  paper.style.transform = toMatrix3d(screenProjection(layout, pose, still.y + layout.gap), y);
+  paper.style.opacity = String(smoothstep(0.86, 1, remaining));
   // Il est écrit à sa taille finale puis réduit, sinon le navigateur l'agrandirait et il serait flou.
   const title = name.firstElementChild as HTMLElement;
   title.style.left = `${layout.name.x}px`;
   title.style.top = `${layout.name.y}px`;
   title.style.fontSize = `${layout.name.fontSize}px`;
-  const landed = screenProjection(layout, createPose(layout, device, travel, 1), rect.y);
-  name.style.transform = toMatrix3d(landed);
+  title.style.textShadow = nameHeight
+    ? `0 ${0.3 * nameHeight}em ${0.16 * nameHeight}em rgb(20 28 40 / ${Math.min(nameHeight, 0.4) * 0.7})`
+    : "";
+  name.style.transform = toMatrix3d(screenProjection(layout, namePose, rect.y));
   name.style.clipPath = toClipPath(rect, radius);
   name.style.opacity = String(1 - smoothstep(...device.nameOut, travel));
-  lead.style.opacity = String(1 - smoothstep(0.04, 0.2, travel));
+  // Le métier s'efface pendant que l'appareil passe derrière lui.
+  const free = Math.max(smoothstep(0.9, 1, remaining), 1 - smoothstep(0, 0.12, remaining));
+  lead.style.opacity = String(free * (1 - smoothstep(0.04, 0.2, travel)));
 
-  const { left, top, width, height } = device.notch;
+  // Redessinée par-dessus le HTML, donc pas avant lui : Safari sur iPhone donne à sa barre d'état la couleur
+  // d'un élément épinglé qui passe en haut de la page, et la garde. Jusque-là, elle est dans screen.ts.
+  const { width, height, corner } = device.notch;
   const box = notch.firstElementChild as HTMLElement;
+  const round = corner * height * rect.height;
   notch.style.transform = toMatrix3d(screenProjection(layout, pose, still.y));
-  notch.style.opacity = String(shown * (1 - smoothstep(0.8, 1, travel)));
-  box.style.left = `${still.x + left * still.width - 1}px`;
-  box.style.top = `${still.y + top * still.height - 1}px`;
-  box.style.width = `${width * rect.width}px`;
-  box.style.height = `${height * rect.height}px`;
-  box.style.borderRadius = device.notch.radius;
+  notch.style.opacity = String(shown && 1 - smoothstep(0.8, 1, travel));
+  box.style.left = `${still.x + ((1 - width) / 2) * still.width - 1}px`;
+  box.style.top = `${still.y - 1}px`;
+  box.style.width = `${width * rect.width + 2}px`;
+  box.style.height = `${height * rect.height + 1}px`;
+  box.style.borderRadius = `0 0 ${round}px ${round}px`;
 }
 
 const step = new Matrix4();

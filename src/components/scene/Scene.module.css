@@ -10,21 +10,16 @@
   --name-x: calc(50% + var(--unit) * 0.099);
   --name-y: calc(50svh - 11px - var(--unit) * 0.588);
   --lead-y: calc(50svh + 13px + var(--unit) * 1.66);
-  /* La pose au repos de devices.ts (`rest`), écrite en CSS : la silhouette et le nom sont en place dès la
-     première image, avant la 3D. De la place du nom jusqu'à la charnière, puis jusqu'au centre de l'écran. */
-  --hinge: translate(calc(var(--unit) * -0.099), calc(var(--unit) * 0.468))
-    perspective(calc(var(--unit) * 11)) translateY(calc(var(--unit) * -0.42)) rotateX(-0.36rad)
-    rotateY(-0.32rad) translateY(calc(var(--unit) * 1.06));
-  --notch-width: 0.357;
-  --notch-height: 0.065;
-  --tilted: var(--hinge) rotateX(0.31rad) translateY(calc(var(--unit) * -1.06));
+  /* En attendant la 3D : le nom en grand, à plat. */
+  --wait-size: min(13vw, 30svh, 210px);
+  --wait-y: 48svh;
+  --calm: 4.6em 1.5em;
   position: relative;
   isolation: isolate;
   overflow: clip;
 }
 
 .stage,
-.sketch,
 .name,
 .lead,
 .notch {
@@ -51,10 +46,10 @@
 
 .root[data-on] .stage > div {
   opacity: 1;
-  transition: opacity 0.4s;
 }
 
 .hero {
+  position: relative;
   height: var(--runway);
   transition: opacity 0.18s;
 }
@@ -64,99 +59,23 @@
   opacity: 0;
 }
 
-/* Silhouette en verre clair de l'appareil, le temps qu'il arrive. Tailles prises sur les modèles, en --unit. */
-.lid,
-.base {
+/* Les points de la page, dès la première image et sans la 3D. Mêmes valeurs que dotShader ; ils s'effacent sous
+   le nom et le métier, et avant les rubriques. */
+.paper {
   position: absolute;
-  top: var(--name-y);
-  left: var(--name-x);
-  box-sizing: border-box;
-  width: calc(var(--unit) * 3);
-  height: calc(var(--unit) * 2.094);
-  margin-left: calc(var(--unit) * -1.5);
-  border: 1.5px solid #fff;
-  border-radius: calc(var(--unit) * 0.11);
-  background: linear-gradient(143deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 40%));
-  box-shadow:
-    0 0 0 1px rgb(20 28 40 / 9%),
-    var(--shadow-panel);
-}
-
-.lid {
-  margin-top: calc(var(--unit) * -1.008);
-  transform: var(--tilted);
-  transform-origin: 50% calc(var(--unit) * 1.008);
-}
-
-/* Encoche. */
-.lid::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--unit) * 0.036);
-  left: 50%;
-  width: calc(var(--unit) * var(--notch-width));
-  height: calc(var(--unit) * var(--notch-height));
-  border-radius: 0 0 calc(var(--unit) * 0.04) calc(var(--unit) * 0.04);
-  background: rgb(20 28 40 / 12%);
-  transform: translateX(-50%);
-}
-
-.base {
-  transform: var(--hinge) rotateX(90deg);
-  transform-origin: 50% 0;
-}
-
-/* Clavier et trackpad. */
-.base::before,
-.base::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--unit) * 0.18);
-  left: 6%;
-  width: 88%;
-  height: calc(var(--unit) * 1.05);
-  border-radius: calc(var(--unit) * 0.04);
-  background: rgb(20 28 40 / 6%);
-}
-
-.base::after {
-  top: calc(var(--unit) * 1.29);
-  left: 30%;
-  width: 40%;
-  height: calc(var(--unit) * 0.75);
-  background: rgb(20 28 40 / 3%);
-}
-
-/* Barre de démarrage. Durée estimée : elle ralentit sans jamais finir, SceneCanvas la termine. */
-.bar {
-  position: absolute;
-  top: 70%;
-  left: 50%;
-  width: 30%;
-  height: 4px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: rgb(20 28 40 / 12%);
-  transform: translateX(-50%);
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-text);
+  inset: 0;
+  font-size: var(--wait-size);
+  background:
+    linear-gradient(to top, var(--color-background), transparent 100px),
+    radial-gradient(var(--calm) at 50% var(--wait-y), rgb(245 245 247 / 90%) 60%, transparent),
+    radial-gradient(
+      min(46vw, 420px) 60px at 50% calc(min(var(--lead-y), 100svh - 60px) + 14px),
+      rgb(245 245 247 / 90%) 50%,
+      transparent
+    ),
+    radial-gradient(rgb(143 150 166 / 85%) 1px, transparent 1.75px) 0 0 / 22px 22px,
+    var(--color-background);
   transform-origin: 0 0;
-  animation: boot 20s cubic-bezier(0.05, 0.6, 0.3, 1) both;
-}
-
-@keyframes boot {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(0.92);
-  }
 }
 
 .name {
@@ -172,13 +91,19 @@
   line-height: 1;
   letter-spacing: -0.05em;
   white-space: nowrap;
-  transform: translate(-50%, -54%) var(--tilted);
-  transform-origin: 50% 54%;
+  transform: translate(-50%, -54%);
 }
 
-/* La scène incline alors son parent, de la même façon. */
-.root[data-on] .name h1 {
-  transform: translate(-50%, -54%);
+/* `data-measure` : la scène lit la place du nom une fois l'appareil arrivé. */
+.root:not([data-on], [data-measure]) .name h1 {
+  top: var(--wait-y);
+  left: 50%;
+  font-size: var(--wait-size);
+}
+
+/* Sans la scène, le nom et le métier défilent avec la page. */
+.root:not([data-on]) :is(.name, .lead) {
+  position: relative;
 }
 
 .lead {
@@ -279,20 +204,8 @@
     --name-x: 50%;
     --name-y: calc(50svh - 6px);
     --lead-y: calc(50svh + 14px + var(--unit) * 1.06);
-    --tilted: translate(0);
-    --notch-width: 0.519;
-    --notch-height: 0.088;
-  }
-
-  .lid {
-    width: calc(var(--unit) * 1.026);
-    height: calc(var(--unit) * 2.121);
-    margin: calc(var(--unit) * -1.061) 0 0 calc(var(--unit) * -0.513);
-    border-radius: calc(var(--unit) * 0.16);
-  }
-
-  .base {
-    display: none;
+    --wait-size: min(29vw, 20svh);
+    --calm: 2.1em 1.6em;
   }
 
   .name h1 {
@@ -334,18 +247,10 @@
   padding-top: var(--space-m);
 }
 
-.root[data-flat] .sketch {
-  display: none;
-}
-
 /* Pareil sans JavaScript, et sur un téléphone couché : trop bas pour un appareil lisible (LOW_QUERY, Scene.tsx). */
 @media (scripting: none), (max-height: 499px) and (orientation: landscape) {
   .root {
     --runway: auto;
-  }
-
-  .sketch {
-    display: none;
   }
 
   .name,
@@ -379,7 +284,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root[data-on] .stage > div {
-    transition: none;
+  /* Pas de recul : l'appareil apparaît en fondu à la place de la page. */
+  .root[data-on] :is(.stage > div, .name) {
+    animation: appear 0.4s;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

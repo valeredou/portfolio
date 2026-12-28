@@ -49,7 +49,7 @@ export function Scene({
       root: root.current,
       stage: find("stage"),
       hero: find("hero"),
-      sketch: find("sketch"),
+      paper: find("paper"),
       name: find("name"),
       lead: find("lead"),
       notch: find("notch"),
@@ -99,14 +99,7 @@ export function Scene({
         </div>
       </div>
       <div className={styles.hero} data-part="hero">
-        <div className={styles.sketch} data-part="sketch" aria-hidden="true">
-          <div className={styles.base} />
-          <div className={styles.lid}>
-            <div className={styles.bar}>
-              <i />
-            </div>
-          </div>
-        </div>
+        <div className={styles.paper} data-part="paper" aria-hidden="true" />
         <div className={styles.name} data-part="name">
           <h1>{name}</h1>
         </div>

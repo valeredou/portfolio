@@ -14,7 +14,6 @@ const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Valè
 const job = (page: Page) => page.getByText("Développeur front-end freelance.");
 const firstTile = (page: Page) => page.getByRole("link", { name: "Mobility Business" });
 const menu = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name });
-const sketch = (page: Page) => page.locator("[data-part=sketch]");
 const sceneCanvas = (page: Page) => page.locator("[data-part=stage] canvas");
 
 const runway = (page: Page) =>
@@ -106,7 +105,6 @@ test.describe("sans JavaScript", () => {
     await expect(title(page)).toBeInViewport();
     await expect(job(page)).toBeInViewport();
     await expect(sceneCanvas(page)).toHaveCount(0);
-    await expect(sketch(page)).toBeHidden();
     const gap = await page.locator("[data-part=hero]").boundingBox();
     expect(gap?.height).toBeLessThan(500);
     await expect(firstTile(page)).toBeVisible();
@@ -132,9 +130,8 @@ for (const [device, viewport] of Object.entries(sizes)) {
       });
       await page.goto(path);
       await expect(title(page)).toBeInViewport({ ratio: 1 });
-      // En attendant l'appareil, sa silhouette entoure déjà le nom.
-      await expect(sketch(page).locator("i")).toBeInViewport();
       const waiting = await title(page).boundingBox();
+      const jobBefore = await job(page).boundingBox();
       await expect(job(page)).toBeInViewport({ ratio: 1 });
       await expect(menu(page, "Projets")).toBeInViewport({ ratio: 1 });
       const before = await center(page);
@@ -145,17 +142,27 @@ for (const [device, viewport] of Object.entries(sizes)) {
       expect(Math.hypot(x - before.x, y - before.y)).toBeLessThan(1);
 
       await settle(page);
-      const after = await center(page);
-      expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(4);
+      // Le nom s'est posé dans l'écran de l'appareil, plus petit ; le métier n'a pas bougé.
+      const landed = await title(page).boundingBox();
+      if (!waiting || !landed) throw new Error("nom invisible");
+      expect(landed.width).toBeLessThan(waiting.width * 0.9);
+      expect(await job(page).boundingBox()).toEqual(jobBefore);
       await expect(job(page)).toBeInViewport({ ratio: 1 });
-      // Même inclinaison en CSS (--tilted) et dans la scène (devices.ts).
-      const tilted = await title(page).boundingBox();
-      if (!waiting || !tilted) throw new Error("nom invisible");
-      for (const side of ["x", "y", "width", "height"] as const) {
-        expect(Math.abs(tilted[side] - waiting[side]), side).toBeLessThan(5);
-      }
-      await expect(sketch(page)).toHaveCSS("opacity", "0");
+      await expect(page.locator("[data-part=lead]")).toHaveCSS("opacity", "1");
+      await expect(page.locator("[data-part=paper]")).toHaveCSS("opacity", "0");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "1");
       expect(downloads).toBe(1);
+    });
+
+    test("défiler pendant l'arrivée mène normalement aux rubriques", async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("[data-on]")).toBeAttached({ timeout: 30_000 });
+      await scrollPage(page, Math.ceil(await runway(page)));
+      await settle(page);
+      await expect(page.locator("[data-part=stage]")).toHaveCSS("visibility", "hidden");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("transform", "none");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "1");
+      await expect(firstTile(page)).toBeInViewport();
     });
 
     test("rien n'est dessiné au repos ni à l'intérieur, et la fin du trajet tombe pile", async ({
@@ -326,7 +333,6 @@ test("sans WebGL ou sans modèle, la page reste complète", async ({ page }) => 
   await expect(page.locator("[data-flat]")).toBeAttached({ timeout: 30_000 });
   await expect(title(page)).toBeInViewport();
   await expect(sceneCanvas(page)).toHaveCount(0);
-  await expect(sketch(page)).toBeHidden();
 
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
