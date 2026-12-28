@@ -122,12 +122,16 @@ for (const [device, viewport] of Object.entries(sizes)) {
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
+      let downloads = 0;
       await page.route("**/*.glb", async (route) => {
+        downloads++;
         await held;
         await route.continue();
       });
       await page.goto(path);
       await expect(title(page)).toBeInViewport({ ratio: 1 });
+      const waiting = await title(page).boundingBox();
+      const jobBefore = await job(page).boundingBox();
       await expect(job(page)).toBeInViewport({ ratio: 1 });
       await expect(menu(page, "Projets")).toBeInViewport({ ratio: 1 });
       const before = await center(page);
@@ -137,11 +141,28 @@ for (const [device, viewport] of Object.entries(sizes)) {
       const { x, y } = await start;
       expect(Math.hypot(x - before.x, y - before.y)).toBeLessThan(1);
 
-      // Ensuite il ne fait que s'incliner sur place.
       await settle(page);
-      const after = await center(page);
-      expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(4);
+      // Le nom s'est posé dans l'écran de l'appareil, plus petit ; le métier n'a pas bougé.
+      const landed = await title(page).boundingBox();
+      if (!waiting || !landed) throw new Error("nom invisible");
+      expect(landed.width).toBeLessThan(waiting.width * 0.9);
+      expect(await job(page).boundingBox()).toEqual(jobBefore);
       await expect(job(page)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("[data-part=lead]")).toHaveCSS("opacity", "1");
+      await expect(page.locator("[data-part=paper]")).toHaveCSS("opacity", "0");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "1");
+      expect(downloads).toBe(1);
+    });
+
+    test("défiler pendant l'arrivée mène normalement aux rubriques", async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("[data-on]")).toBeAttached({ timeout: 30_000 });
+      await scrollPage(page, Math.ceil(await runway(page)));
+      await settle(page);
+      await expect(page.locator("[data-part=stage]")).toHaveCSS("visibility", "hidden");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("transform", "none");
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "1");
+      await expect(firstTile(page)).toBeInViewport();
     });
 
     test("rien n'est dessiné au repos ni à l'intérieur, et la fin du trajet tombe pile", async ({

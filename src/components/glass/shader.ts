@@ -3,6 +3,14 @@
 export const vertexShader = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`;
 
+/** Un point du fond : `d` distance à son centre, `t` rayon, `soft` flou, `cd` distance au texte le plus proche. */
+export const dotShader = `
+vec3 dotted(float d, float t, float soft, float cd) {
+  float dt = 1. - smoothstep(t - soft * .3, 1.75 * t + soft * 1.1, d);
+  dt *= mix(.10, .85, smoothstep(0., 90., cd)) * mix(1., .35, soft);
+  return mix(vec3(.961, .961, .969), vec3(.56, .59, .65), dt);
+}`;
+
 /** Fond clair à points. Un rectangle est décrit par son centre et ses demi-dimensions. */
 const ground = (calmCount: number) => `#version 300 es
 precision highp float;
@@ -16,13 +24,12 @@ float box(vec2 p, vec4 r, float k) {           // coins continus, plus doux qu'u
   vec2 q = abs(p - r.xy) - r.zw + k, m = max(q, 0.);
   return pow(pow(m.x, 2.5) + pow(m.y, 2.5), .4) + min(max(q.x, q.y), 0.) - k;
 }
+${dotShader}
 vec3 ground(vec2 p, float soft) {
   float near = exp(-max(box(p, lens, lrad), 0.) / 26.) * (1. - .8 * open);   // la couleur n'existe que sous le verre actif
   float cd = 1e4; for (int i = 0; i < ${calmCount}; i++) cd = min(cd, length(max(abs(p - calm[i].xy) - calm[i].zw, 0.)));
   float t = 1. + thick * clamp(-p.y / 100., 0., 1.);
-  float dt = 1. - smoothstep(t - soft * .3, 1.75 * t + soft * 1.1, length((fract(p / 22.) - .5) * 22.));
-  dt *= mix(.10, .85, smoothstep(0., 90., cd)) * mix(1., .35, soft);
-  return mix(vec3(.961, .961, .969), vec3(.56, .59, .65), dt) * mix(vec3(1.), hue, near * .34);
+  return dotted(length((fract(p / 22.) - .5) * 22.), t, soft, cd) * mix(vec3(1.), hue, near * .34);
 }`;
 
 export const fragmentShader = (paneCount: number, calmCount: number) => `${ground(calmCount)}
