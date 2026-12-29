@@ -95,6 +95,7 @@ export const fr = {
       text: "Plus de cinq ans, dont environ deux sur e\u2011survey",
     },
   ],
+  emailLink: "E-mail",
   contact: {
     cta: "Parlons de votre projet",
     context: "Freelance, basé à Lille",

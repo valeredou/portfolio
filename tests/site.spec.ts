@@ -37,7 +37,9 @@ test.describe("sans JavaScript", () => {
         for (const value of Object.values(step)) expect(text).toContain(value);
       }
       for (const value of Object.values(content.contact)) expect(text).toContain(value);
-      await expect(page.locator('a[href="mailto:contact@valeredouille.com"]')).toHaveCount(2);
+      await expect(page.locator('a[href="mailto:contact@valeredouille.com"]:visible')).toHaveCount(
+        2,
+      );
     });
 
     for (const slug of slugs) {
@@ -105,8 +107,13 @@ test("une adresse inconnue répond 404", async ({ request }) => {
 test("clavier : chaque lien est atteint dans l'ordre, visible et avec un contour", async ({
   page,
 }) => {
+  // La scène s'installe sur deux pages, et la CI la dessine sans carte graphique.
+  test.setTimeout(180_000);
   for (const path of ["/fr", "/en", "/fr/projets/stamina"]) {
     await page.goto(path);
+    // Les liens de la scène s'ajoutent à la page une fois l'arrivée jouée.
+    const drops = page.locator("[data-part=links] a");
+    if (await drops.count()) await expect(drops.first()).toBeVisible({ timeout: 60_000 });
     const links = page.locator("a[href]:visible");
     const count = await links.count();
     expect(count).toBeGreaterThan(5);
@@ -126,7 +133,8 @@ test("clavier : le lien d'évitement mène au contenu", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Mobility Business" })).toBeFocused();
+  // Une case, ou une goutte de la scène si elle est déjà là.
+  await expect(page.locator("main a:focus")).toBeVisible();
 });
 
 for (const { lang, content, projects } of sites) {

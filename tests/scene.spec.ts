@@ -16,6 +16,8 @@ const firstTile = (page: Page) => page.getByRole("link", { name: "Mobility Busin
 const menu = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name });
 const sceneCanvas = (page: Page) => page.locator("[data-part=stage] canvas");
 
+const dropLinks = (page: Page) => page.locator("[data-part=links] a");
+
 const runway = (page: Page) =>
   page.locator("[data-part=hero]").evaluate((hero) => hero.getBoundingClientRect().height);
 const scrollPage = (page: Page, top: number) =>
@@ -150,7 +152,8 @@ for (const [device, viewport] of Object.entries(sizes)) {
       await expect(job(page)).toBeInViewport({ ratio: 1 });
       await expect(page.locator("[data-part=lead]")).toHaveCSS("opacity", "1");
       await expect(page.locator("[data-part=paper]")).toHaveCSS("opacity", "0");
-      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "1");
+      // L'intérieur attend le départ : son fond couvrirait les gouttes. L'écran 3D dessine les mêmes points.
+      await expect(page.locator("[data-part=inner]")).toHaveCSS("opacity", "0");
       expect(downloads).toBe(1);
     });
 
@@ -202,12 +205,50 @@ for (const [device, viewport] of Object.entries(sizes)) {
 
       await scrollPage(page, 0);
       await settle(page);
-      await menu(page, "EN").focus();
+      await dropLinks(page).last().focus();
       // Dans Safari, Tab ne passe par les liens qu'avec Option.
       await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
       await expect(firstTile(page)).toBeFocused();
       await expect(firstTile(page)).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(await runway(page));
+    });
+
+    test("les gouttes sont de vrais liens, puis une barre qui ne quitte plus la page", async ({
+      page,
+    }) => {
+      const reachable = () =>
+        dropLinks(page).evaluateAll((links) =>
+          links.map((link) => {
+            const { x, y, width, height } = link.getBoundingClientRect();
+            const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+            return Math.min(width, height) >= 44 && link.contains(hit);
+          }),
+        );
+      const all = [true, true, true, true];
+      await page.goto(path);
+      await expect(dropLinks(page).first()).toBeHidden();
+      await settle(page);
+      for (const [i, name] of ["GitHub", "LinkedIn", "E-mail", "Parcours"].entries()) {
+        await expect(dropLinks(page).nth(i)).toHaveAccessibleName(name);
+      }
+      expect(await reachable()).toEqual(all);
+
+      const end = await runway(page);
+      for (const part of [0.05, 0.3, 0.6, 0.8, 1, 9]) {
+        await scrollPage(page, end * part);
+        await settle(page);
+        expect(await reachable(), `à ${part * 100} %`).toEqual(all);
+      }
+      // Alignés au milieu de la fenêtre.
+      const boxes = await Promise.all([0, 3].map((i) => dropLinks(page).nth(i).boundingBox()));
+      expect(boxes[0]?.y).toBe(boxes[1]?.y);
+      const center = ((boxes[0]?.x ?? 0) + (boxes[1]?.x ?? 0) + 48) / 2;
+      expect(Math.abs(center - viewport.width / 2)).toBeLessThan(1);
+
+      await scrollPage(page, 0);
+      await settle(page);
+      await dropLinks(page).last().click();
+      await expect(page.getByRole("heading", { name: "Parcours" })).toBeInViewport({ ratio: 1 });
     });
 
     test("le nom posé sur l'écran 3D se sélectionne", async ({ page }) => {
@@ -292,8 +333,10 @@ test("téléphone couché : la page à plat, puis la scène une fois redressé",
   await expect(sceneCanvas(page)).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 664 });
   await settle(page);
+  await expect(dropLinks(page).first()).toBeVisible();
   await page.setViewportSize({ width: 740, height: 340 });
   await expect(sceneCanvas(page)).toHaveCount(0);
+  await expect(dropLinks(page).first()).toBeHidden();
   await expect(title(page)).toBeInViewport({ ratio: 1 });
 });
 
