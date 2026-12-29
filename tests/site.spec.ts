@@ -107,6 +107,8 @@ test("une adresse inconnue répond 404", async ({ request }) => {
 test("clavier : chaque lien est atteint dans l'ordre, visible et avec un contour", async ({
   page,
 }) => {
+  // La scène s'installe sur deux pages, et la CI la dessine sans carte graphique.
+  test.setTimeout(180_000);
   for (const path of ["/fr", "/en", "/fr/projets/stamina"]) {
     await page.goto(path);
     // Les liens de la scène s'ajoutent à la page une fois l'arrivée jouée.
