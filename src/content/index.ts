@@ -1,5 +1,6 @@
 import type { StaticImageData } from "next/image";
 import esurvey from "./e-survey.jpg";
+import esurveyCover from "./e-survey-cover.webp";
 import { en } from "./en";
 import { fr } from "./fr";
 import staminaHome from "./stamina-home.webp";
@@ -45,6 +46,12 @@ export const tech: Record<Slug, string> = {
 };
 
 export const images: Partial<Record<Slug, StaticImageData>> = { "e-survey": esurvey };
+
+/** Images des cases de l'accueil. Un projet sans visuel publiable garde sa case en verre nue. */
+export const covers: Partial<Record<Slug, StaticImageData>> = {
+  stamina: staminaSeine,
+  "e-survey": esurveyCover,
+};
 
 /** Captures de Stamina, dans l'ordre d'affichage. */
 export const screens = {

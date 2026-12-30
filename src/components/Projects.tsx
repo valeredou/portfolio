@@ -1,5 +1,6 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 import styles from "./Projects.module.css";
@@ -8,6 +9,8 @@ type Project = {
   href: string;
   name: string;
   teaser: string;
+  /** Décorative : le nom et l'accroche suffisent, la modale décrit les images. */
+  cover?: StaticImageData;
   /** Titre de l'onglet quand la modale est ouverte : celui de la page projet. */
   pageTitle: string;
   titleId: string;
@@ -79,7 +82,7 @@ export function Projects({ projects, close }: { projects: Project[]; close: stri
   return (
     <>
       <ul className={styles.projects}>
-        {projects.map(({ href, name, teaser }, i) => (
+        {projects.map(({ href, name, teaser, cover }, i) => (
           <li key={href}>
             <a
               ref={(element) => {
@@ -89,8 +92,16 @@ export function Projects({ projects, close }: { projects: Project[]; close: stri
               onClick={openProject}
               data-pane
             >
-              <h3>{name}</h3>
-              <p>{teaser}</p>
+              {cover && (
+                <span className={styles.cover}>
+                  <Image src={cover} alt="" sizes="64px" />
+                  <Image src={cover} alt="" sizes="(max-width: 600px) 50vw, 300px" />
+                </span>
+              )}
+              <div className={styles.text}>
+                <h3>{name}</h3>
+                <p>{teaser}</p>
+              </div>
             </a>
           </li>
         ))}

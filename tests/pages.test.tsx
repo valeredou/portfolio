@@ -11,10 +11,6 @@ import HomePage, { generateMetadata } from "@/app/[lang]/page";
 import { contents, projectPath, slugs } from "@/content";
 
 vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }));
-// Next fournit les dimensions à l'import de l'image, Vite fournit seulement une URL.
-vi.mock("@/content/e-survey.jpg", () => ({
-  default: { src: "/e-survey.jpg", width: 800, height: 600 },
-}));
 
 afterEach(() => {
   cleanup();

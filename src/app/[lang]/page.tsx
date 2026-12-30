@@ -7,6 +7,7 @@ import { Projects } from "@/components/Projects";
 import { Scene } from "@/components/scene/Scene";
 import {
   contents,
+  covers,
   email,
   github,
   type Locale,
@@ -55,6 +56,7 @@ export default async function HomePage({ params }: Props) {
                 href: projectPath(lang, slug),
                 name: projects[slug].name,
                 teaser: projects[slug].teaser,
+                cover: covers[slug],
                 pageTitle: `${projects[slug].name}, ${name}`,
                 titleId: `${slug}-title`,
                 details: <ProjectDetails lang={lang} slug={slug} titleId={`${slug}-title`} modal />,
