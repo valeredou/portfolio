@@ -6,6 +6,7 @@ import { bridge } from "@/components/scene/keyboard/bridge";
 import type { Locale } from "@/content";
 import type { Shell } from "@/content/terminal";
 import type { Line, Part } from "./commands";
+import type { Step } from "./shows";
 import styles from "./Terminal.module.css";
 
 type Entry = { id: number; input?: string; lines: Line[] };
@@ -32,6 +33,8 @@ export function Terminal({ lang, shell }: { lang: Locale; shell: Shell }) {
   const [place, setPlace] = useState<"glass" | "screen">("glass");
   const [entries, setEntries] = useState<Entry[]>([]);
   const commands = useRef<((input: string) => string) | null>(null);
+  /** Interrompt la réponse en train de se jouer. */
+  const interrupt = useRef<(() => void) | null>(null);
   const history = useRef({ lines: [] as string[], at: 0, next: 1 });
 
   const show = () => {
@@ -56,18 +59,47 @@ export function Terminal({ lang, shell }: { lang: Locale; shell: Shell }) {
     );
   };
 
+  const play = async (id: number, steps: Step[]) => {
+    const add = (lines: Line[], drop = 0) =>
+      setEntries((before) =>
+        before.map((entry) =>
+          entry.id === id
+            ? { ...entry, lines: [...entry.lines.slice(0, entry.lines.length - drop), ...lines] }
+            : entry,
+        ),
+      );
+    let stopped = false;
+    interrupt.current = () => {
+      stopped = true;
+      interrupt.current = null;
+      add([["^C"]]);
+    };
+    // Mouvement réduit : la fin, tout de suite.
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const { wait, drop, lines } of steps) {
+      if (!still) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (stopped) return;
+      add(lines, drop);
+    }
+    interrupt.current = null;
+  };
+
   const submit = async (input: string) => {
+    const playing = interrupt.current;
+    playing?.();
+    if (playing && !input.trim()) return;
     const { run } = await loadCommands();
     const { current: past } = history;
     if (input.trim()) past.lines.push(input);
     past.at = past.lines.length;
-    const { lines, effect, project, file } = run(input, lang);
+    const { lines, effect, project, file, steps } = run(input, lang);
     const entry = { id: past.next++, input, lines };
     if (effect === "clear") setEntries([]);
     else if (effect === "undo") {
       setEntries((before) => (before.length ? before.slice(0, -1) : [entry]));
     } else if (effect !== "exit" && !project) setEntries((before) => [...before, entry]);
     if (effect === "exit" || project) dialog.current?.close();
+    if (steps) play(entry.id, steps);
     if (file) open(file, "_blank", "noopener");
     // La modale du projet suit l'adresse, voir Projects.tsx.
     if (project) window.history.pushState(null, "", project);
@@ -143,6 +175,7 @@ export function Terminal({ lang, shell }: { lang: Locale; shell: Shell }) {
     const input = event.currentTarget;
     const { current: past } = history;
     if (event.nativeEvent.isComposing) return;
+    if (event.ctrlKey && event.key === "c") interrupt.current?.();
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       const at = past.at + (event.key === "ArrowUp" ? -1 : 1);
@@ -176,6 +209,24 @@ export function Terminal({ lang, shell }: { lang: Locale; shell: Shell }) {
   };
   const part = (item: Part) => {
     if (typeof item === "string") return item;
+    if ("art" in item) {
+      return (
+        <span
+          key={item.art}
+          className={`${styles.art} ${item.alarm ? styles.alarm : ""}`}
+          aria-hidden="true"
+        >
+          {item.art}
+        </span>
+      );
+    }
+    if ("alarm" in item) {
+      return (
+        <strong key={item.alarm} className={styles.alarm}>
+          {item.alarm}
+        </strong>
+      );
+    }
     if ("href" in item) {
       return (
         <a key={item.text} href={item.href}>
@@ -205,6 +256,7 @@ export function Terminal({ lang, shell }: { lang: Locale; shell: Shell }) {
         aria-label={shell.title}
         onClick={clickInDialog}
         onClose={() => {
+          interrupt.current?.();
           bridge.open = false;
           bridge.wake();
         }}

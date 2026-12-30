@@ -84,6 +84,27 @@ test("@webkit le bouton ouvre le terminal, même sans la 3D", async ({ page }) =
   await expect(page.getByRole("dialog", { name: "Stamina" })).toBeVisible();
 });
 
+test("les réponses jouées s'interrompent avec Entrée, et vont droit à la fin en mouvement réduit", async ({
+  page,
+}) => {
+  await openFlat(page);
+  await button(page).click();
+  await input(page).fill("run marathon");
+  await input(page).press("Enter");
+  await expect(answers(page)).toContainText("km 1 :");
+  await input(page).press("Enter");
+  await expect(answers(page)).toContainText("^C");
+  const stopped = await answers(page).textContent();
+  await page.waitForTimeout(600);
+  expect(await answers(page).textContent()).toBe(stopped);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await input(page).fill("wk update");
+  await input(page).press("Enter");
+  await expect(answers(page)).toContainText("c'est une blague", { timeout: 1000 });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test.describe("au doigt", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 664 } });
 

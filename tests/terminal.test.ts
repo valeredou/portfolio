@@ -12,7 +12,7 @@ import {
   keyFor,
   written,
 } from "@/components/scene/keyboard/keys";
-import { complete, run } from "@/components/terminal/commands";
+import { complete, type Part, run } from "@/components/terminal/commands";
 import { locales } from "@/content";
 
 /** Le maillage des touches, lu dans le vrai fichier. */
@@ -146,10 +146,38 @@ test.each(locales)("les commandes répondent en %s avec le contenu du site", (la
 });
 
 test("Tab complète jusqu'où les choix s'accordent, sans rien inventer", () => {
-  expect(complete("w")).toBe("whoami");
+  expect(complete("w")).toBe("w");
+  expect(complete("wh")).toBe("whoami");
   expect(complete("c")).toBe("c");
   expect(complete("op")).toBe("open ");
   expect(complete("open st")).toBe("open stamina");
   expect(complete("zzz")).toBe("zzz");
   expect(complete("")).toBe("");
+});
+
+test.each(locales)("wk update et run marathon échouent en %s, comme prévu", (lang) => {
+  /** Joue la commande jusqu'au bout. */
+  const play = (input: string) => {
+    let shown: Part[] = [];
+    for (const { drop = 0, lines } of run(input, lang).steps ?? []) {
+      shown = [...shown.slice(0, shown.length - drop), ...lines.flat()];
+      // Deux lignes identiques auraient la même clé React.
+      expect(new Set(shown.map((part) => JSON.stringify(part))).size).toBe(shown.length);
+      for (const part of shown) {
+        if (typeof part === "string" || !("art" in part) || part.art.startsWith("[")) continue;
+        expect(Math.max(...part.art.split("\n").map((row) => row.length))).toBeLessThanOrEqual(32);
+      }
+    }
+    return shown;
+  };
+  const update = play("wk update");
+  expect(JSON.stringify(update)).toContain("0xDEAD");
+  expect(JSON.stringify(update)).toContain("99 %");
+  expect(update.at(-1)).toMatch(/blague|joke/);
+  const marathon = JSON.stringify(play("run marathon"));
+  expect(marathon).toContain("km 30/42");
+  expect(marathon).toMatch(/LE MUR|THE WALL/);
+  expect(run("run away", lang).steps).toBeUndefined();
+  expect(JSON.stringify(run("wk", lang).lines)).toContain('"command":"wk update"');
+  expect(complete("wk ")).toBe("wk update");
 });

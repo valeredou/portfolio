@@ -120,6 +120,7 @@
 
 .panel {
   --quiet: var(--color-muted);
+  --alarm: #b3131b;
   --chip: rgb(11 15 20 / 8%);
   position: absolute;
   display: flex;
@@ -138,6 +139,7 @@
 /* Dans l'écran du MacBook : placé et tourné par la scène. Le noir se fond dans la dalle et son encoche. */
 .dialog[data-place="screen"] .panel {
   --quiet: #9aa3b0;
+  --alarm: #ff7a75;
   --chip: rgb(255 255 255 / 13%);
   top: 0;
   left: 0;
@@ -206,6 +208,16 @@
 
 .row span:last-child {
   color: var(--quiet);
+}
+
+.art {
+  display: block;
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
+
+.alarm {
+  color: var(--alarm);
 }
 
 .log :is(a, button) {
@@ -337,6 +349,11 @@
   /* La saisie reste en bas, près du pouce. */
   .log {
     flex: 1;
+  }
+
+  /* 32 caractères tiennent à 320 px, voir shows.ts. */
+  .art {
+    font-size: 12px;
   }
 
   .row {

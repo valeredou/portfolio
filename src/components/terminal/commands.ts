@@ -11,11 +11,17 @@ import {
   slugs,
 } from "@/content";
 import { terminal } from "@/content/terminal";
+import { marathon, type Step, update } from "./shows";
 
 // Chargé à la première ouverture. Ne rend que des données : React les affiche comme du texte.
 
-/** Du texte, un lien, ou une commande à lancer d'un clic. */
-export type Part = string | { text: string; href: string } | { command: string };
+/** Du texte, un lien, une commande à lancer d'un clic, une erreur, ou un dessin que les lecteurs d'écran ignorent. */
+export type Part =
+  | string
+  | { text: string; href: string }
+  | { command: string }
+  | { alarm: string }
+  | { art: string; alarm?: boolean };
 export type Line = Part[];
 export type Result = {
   lines: Line[];
@@ -24,9 +30,17 @@ export type Result = {
   /** Projet à ouvrir dans la page, ou fichier à ouvrir dans un autre onglet. */
   project?: string;
   file?: string;
+  /** Suite de la réponse, jouée peu à peu. */
+  steps?: Step[];
 };
 
 const names = Object.keys(terminal.fr.commands) as (keyof typeof terminal.fr.commands)[];
+/** Commandes qui ne vont pas sans leur argument. */
+const FULL: Partial<Record<string, string>> = {
+  dd: "dd off",
+  wk: "wk update",
+  run: "run marathon",
+};
 const isSlug = (word: string): word is Slug => slugs.includes(word as Slug);
 
 /** Nombre de lettres à ajouter, retirer ou changer pour passer d'un mot à l'autre. */
@@ -54,6 +68,14 @@ export function run(input: string, lang: Locale): Result {
   const argument = rest.join("-");
   const list = (): Line[] =>
     slugs.map((slug) => [{ command: `open ${slug}` }, projects[slug].teaser]);
+  const unknown = (word: string, close?: string): Result => {
+    const first = `${text.unknown} ${word}.`;
+    const help = [{ command: "help" }, ` ${text.list}`];
+    if (!close || close === "help") return { lines: [[`${first} `, ...help]] };
+    return {
+      lines: [[`${first} ${text.maybe} `, { command: close }, `${text.or} `, ...help]],
+    };
+  };
 
   switch (command) {
     case "":
@@ -61,7 +83,7 @@ export function run(input: string, lang: Locale): Result {
     case "help":
       return {
         lines: names.map((name) => [
-          name === "open" ? `open <${text.project}>` : { command: name === "dd" ? "dd off" : name },
+          name === "open" ? `open <${text.project}>` : { command: FULL[name] ?? name },
           commands[name],
         ]),
       };
@@ -83,6 +105,12 @@ export function run(input: string, lang: Locale): Result {
           [{ text: "LinkedIn", href: linkedin }, " ", { text: "GitHub", href: github }],
         ],
       };
+    case "wk":
+      if (argument !== "update") return unknown(input.trim(), FULL.wk);
+      return { lines: [], steps: update(lang) };
+    case "run":
+      if (argument !== "marathon") return unknown(input.trim(), FULL.run);
+      return { lines: [], steps: marathon(lang) };
     case "clear":
       return { lines: [], effect: "clear" };
     case "dd":
@@ -107,20 +135,7 @@ export function run(input: string, lang: Locale): Result {
       const close = isSlug(command)
         ? `open ${command}`
         : names.find((name) => distance(name, command) <= (command.length > 3 ? 2 : 1));
-      const first = `${text.unknown} ${command}.`;
-      return {
-        lines: [
-          close && close !== "help"
-            ? [
-                `${first} ${text.maybe} `,
-                { command: close },
-                `${text.or} `,
-                { command: "help" },
-                ` ${text.list}`,
-              ]
-            : [`${first} `, { command: "help" }, ` ${text.list}`],
-        ],
-      };
+      return unknown(command, (close && FULL[close]) ?? close);
     }
   }
 }
@@ -128,9 +143,14 @@ export function run(input: string, lang: Locale): Result {
 /** Complète le mot en cours, jusqu'où toutes les possibilités s'accordent. */
 export function complete(input: string) {
   const start = input.toLowerCase().trimStart();
-  const all = [...names, ...slugs.map((slug) => `open ${slug}`), "dd off", "dd on"].filter(
-    (choice) => choice.startsWith(start) && choice.includes(" ") === start.includes(" "),
-  );
+  const all = [
+    ...names,
+    ...slugs.map((slug) => `open ${slug}`),
+    "dd off",
+    "dd on",
+    "wk update",
+    "run marathon",
+  ].filter((choice) => choice.startsWith(start) && choice.includes(" ") === start.includes(" "));
   if (!start || !all.length) return input;
   let common = all[0];
   while (!all.every((choice) => choice.startsWith(common))) common = common.slice(0, -1);
