@@ -1,0 +1,10 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "linter": {
+    "domains": { "next": "recommended", "react": "recommended", "playwright": "recommended" },
+    "rules": { "style": { "noDescendingSpecificity": "off" } }
+  },
+  "css": { "parser": { "cssModules": true } }
+}

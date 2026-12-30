@@ -1,0 +1,298 @@
+/*
+  Le trajet dure 150svh de défilement normal : tout est épinglé (sticky), puis l'intérieur reprend.
+  Avec ou sans la scène, la page a la même hauteur et les rubriques sont à la même place.
+*/
+.root {
+  --runway: 150svh;
+  /* Pixels par unité de la scène au repos. Le nom est placé ici ; l'appareil 3D se cale sur lui. */
+  --unit: min(100vw / 4.8, (100svh - 190px) / 3.32, 270px);
+  --name-ratio: 0.4154;
+  --name-x: calc(50% + var(--unit) * 0.099);
+  --name-y: calc(50svh - 11px - var(--unit) * 0.588);
+  --lead-y: calc(50svh + 13px + var(--unit) * 1.66);
+  /* En attendant la 3D : le nom en grand, à plat. */
+  --wait-size: min(13vw, 30svh, 210px);
+  --wait-y: 48svh;
+  --calm: 4.6em 1.5em;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.stage,
+.name,
+.lead,
+.notch {
+  position: sticky;
+  top: 0;
+  height: 0;
+}
+
+.stage > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+}
+
+/* Safari sur iPhone montre la page sous sa barre flottante, plus bas que lvh. */
+@supports (-webkit-touch-callout: none) {
+  .stage > div {
+    height: calc(100lvh + 64px);
+  }
+}
+
+.root[data-on] .stage > div {
+  opacity: 1;
+}
+
+.hero {
+  position: relative;
+  height: var(--runway);
+  transition: opacity 0.18s;
+}
+
+/* Sous la modale, il ne reste que le fond. */
+:root:has(dialog[open]) .hero {
+  opacity: 0;
+}
+
+/* Les points de la page, dès la première image et sans la 3D. Mêmes valeurs que dotShader ; ils s'effacent sous
+   le nom et le métier, et avant les rubriques. */
+.paper {
+  position: absolute;
+  inset: 0;
+  font-size: var(--wait-size);
+  background:
+    linear-gradient(to top, var(--color-background), transparent 100px),
+    radial-gradient(var(--calm) at 50% var(--wait-y), rgb(245 245 247 / 90%) 60%, transparent),
+    radial-gradient(
+      min(46vw, 420px) 60px at 50% calc(min(var(--lead-y), 100svh - 60px) + 14px),
+      rgb(245 245 247 / 90%) 50%,
+      transparent
+    ),
+    radial-gradient(rgb(143 150 166 / 85%) 1px, transparent 1.75px) 0 0 / 22px 22px,
+    var(--color-background);
+  transform-origin: 0 0;
+}
+
+.name {
+  z-index: 3;
+  transform-origin: 0 0;
+}
+
+.name h1 {
+  position: absolute;
+  top: var(--name-y);
+  left: var(--name-x);
+  font-size: calc(var(--unit) * var(--name-ratio));
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  transform: translate(-50%, -54%);
+}
+
+/* `data-measure` : la scène lit la place du nom une fois l'appareil arrivé. */
+.root:not([data-on], [data-measure]) .name h1 {
+  top: var(--wait-y);
+  left: 50%;
+  font-size: var(--wait-size);
+}
+
+/* Sans la scène, le nom et le métier défilent avec la page. */
+.root:not([data-on]) :is(.name, .lead) {
+  position: relative;
+}
+
+.lead {
+  z-index: 1;
+}
+
+.lead p {
+  position: absolute;
+  top: min(var(--lead-y), 100svh - 60px);
+  right: 0;
+  left: 0;
+  padding: 0 var(--gutter);
+  font-size: clamp(18px, 2.9vw, 23px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.notch {
+  z-index: 4;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.notch div {
+  position: absolute;
+  background: #000;
+}
+
+.pin {
+  position: relative;
+  z-index: 2;
+}
+
+.inner {
+  position: relative;
+  isolation: isolate;
+  min-height: 100lvh;
+  background: var(--color-background);
+  transform-origin: 0 0;
+}
+
+/* Safari repeint un élément sticky à chaque pixel défilé : celui-ci ne porte donc rien lui-même. */
+.root[data-on] .pin {
+  position: sticky;
+  top: 0;
+  margin-top: calc(-1 * var(--runway));
+}
+
+.root[data-on]::after {
+  content: "";
+  display: block;
+  height: var(--runway);
+}
+
+/* Fond de l'écran : il déborde de la page quand l'écran est plus large ou plus haut que la fenêtre. */
+.wall {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  background: var(--color-background);
+}
+
+/* Points de la page prolongés jusqu'ici, voir startGlass. */
+.wall canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Place du nom, au milieu du premier des deux écrans : les points s'y effacent. Sans transform, que startGlass ne voit pas. */
+.wall [data-calm] {
+  position: absolute;
+  top: 23%;
+  left: 16%;
+  width: 68%;
+  height: 4%;
+}
+
+.root:not([data-on]) :is(.wall, .notch) {
+  display: none;
+}
+
+/* Sans trajet, le décor de l'intérieur commence en fondu sous le métier. */
+.root:not([data-on]) .inner > canvas {
+  -webkit-mask-image: linear-gradient(transparent, #000 100px);
+  mask-image: linear-gradient(transparent, #000 100px);
+}
+
+/* iPhone vertical. Même limite que PHONE_QUERY dans SceneCanvas.tsx. */
+@media (max-width: 599px) {
+  .root {
+    /* Entre le menu et le métier : 78 px en haut, 90 px en bas. */
+    --unit: min(80vw, (100svh - 168px) / 2.12);
+    --name-ratio: 0.286;
+    --name-x: 50%;
+    --name-y: calc(50svh - 6px);
+    --lead-y: calc(50svh + 14px + var(--unit) * 1.06);
+    /* Tient aussi avec une police de remplacement, un tiers plus large que celle d'Apple. */
+    --wait-size: min(26vw, 20svh);
+    --calm: 2.1em 1.6em;
+  }
+
+  .name h1 {
+    width: min-content;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .wall [data-calm] {
+    top: 20%;
+    left: 5%;
+    width: 90%;
+    height: 10%;
+  }
+}
+
+/* Sans WebGL : ni trajet ni emplacement réservé, le nom puis le métier. */
+.root[data-flat] {
+  --runway: auto;
+}
+
+.root[data-flat] :is(.name, .lead) {
+  position: static;
+  height: auto;
+}
+
+.root[data-flat] :is(.name h1, .lead p) {
+  position: static;
+  width: auto;
+  text-align: center;
+  transform: none;
+}
+
+.root[data-flat] .name h1 {
+  padding-top: 160px;
+}
+
+.root[data-flat] .lead p {
+  padding-top: var(--space-m);
+}
+
+/* Pareil sans JavaScript, et sur un téléphone couché : trop bas pour un appareil lisible (LOW_QUERY, Scene.tsx). */
+@media (scripting: none), (max-height: 499px) and (orientation: landscape) {
+  .root {
+    --runway: auto;
+  }
+
+  .name,
+  .lead {
+    position: static;
+    height: auto;
+  }
+
+  .name h1,
+  .lead p {
+    position: static;
+    width: auto;
+    text-align: center;
+    transform: none;
+  }
+
+  .name h1 {
+    padding-top: 160px;
+  }
+
+  .lead p {
+    padding-top: var(--space-m);
+  }
+}
+
+@media (max-height: 499px) and (orientation: landscape) {
+  .name h1 {
+    padding-top: 96px;
+    font-size: var(--text-section);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Pas de recul : l'appareil apparaît en fondu à la place de la page. */
+  .root[data-on] :is(.stage > div, .name) {
+    animation: appear 0.4s;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
