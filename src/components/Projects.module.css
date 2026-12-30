@@ -65,6 +65,16 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
 }
 
+/* Un logo reste entier et net, centré au-dessus du texte. */
+.logo {
+  position: absolute;
+  inset: 0 0 auto;
+  width: min(100% - 2 * var(--pad), 180px);
+  margin-inline: auto;
+  height: calc(100% - 4rem);
+  object-fit: contain;
+}
+
 /* Un voile clair suit la hauteur du texte et le garde lisible sur l'image. */
 .cover + .text {
   margin: calc(-1 * var(--pad));

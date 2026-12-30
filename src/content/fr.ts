@@ -52,13 +52,16 @@ export const fr = {
       teaser: "Deux applis mobiles",
       context: "Groupe Boulanger, février à août 2024",
       summary:
-        "Deux applications mobiles pour redonner une seconde vie à l'électroménager, de l'évaluation en entrepôt au reconditionnement.",
+        "Deux applications mobiles pour la startup du groupe Boulanger qui redonne une seconde vie à l'électroménager, de l'évaluation en entrepôt au reconditionnement.",
       work: [
-        "Architecture et développement complet de l'application Artisan, à partir des maquettes Figma.",
-        "Refonte de la gestion d'état de l'application Qualification.",
+        "Artisan, pour gérer le reconditionnement : architecture conçue à partir des maquettes Figma, puis application développée de zéro.",
+        "Dans Artisan aussi : authentification avec Keycloak, services API, composants réutilisables et interfaces animées.",
+        "Qualification, pour évaluer les produits en entrepôt : refonte de la gestion d'état et intégration des données tout au long du parcours.",
         "Scan de QR code pour identifier le produit à évaluer.",
       ],
       role: "Développeur front-end, freelance",
+      url: "https://www.reconomia.com/",
+      imageAlt: "Logo de Reconomia",
     },
     "e-survey": {
       name: "e-survey",

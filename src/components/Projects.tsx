@@ -11,6 +11,7 @@ type Project = {
   teaser: string;
   /** Décorative : le nom et l'accroche suffisent, la modale décrit les images. */
   cover?: StaticImageData;
+  logo?: StaticImageData;
   /** Titre de l'onglet quand la modale est ouverte : celui de la page projet. */
   pageTitle: string;
   titleId: string;
@@ -82,7 +83,7 @@ export function Projects({ projects, close }: { projects: Project[]; close: stri
   return (
     <>
       <ul className={styles.projects}>
-        {projects.map(({ href, name, teaser, cover }, i) => (
+        {projects.map(({ href, name, teaser, cover, logo }, i) => (
           <li key={href}>
             <a
               ref={(element) => {
@@ -98,6 +99,7 @@ export function Projects({ projects, close }: { projects: Project[]; close: stri
                   <Image src={cover} alt="" sizes="(max-width: 600px) 50vw, 300px" />
                 </span>
               )}
+              {logo && <Image className={styles.logo} src={logo} alt="" sizes="300px" />}
               <div className={styles.text}>
                 <h3>{name}</h3>
                 <p>{teaser}</p>

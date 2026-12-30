@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { contents, images, type Locale, type Slug, screens, tech } from "@/content";
+import { contents, images, type Locale, logos, type Slug, screens, tech } from "@/content";
 import styles from "./ProjectDetails.module.css";
 
 type Props = { lang: Locale; slug: Slug; titleId?: string; modal?: boolean };
@@ -21,7 +21,7 @@ export function ProjectDetails({ lang, slug, titleId, modal = false }: Props) {
       <p className={styles.summary}>{project.summary}</p>
       {image && "imageAlt" in project && (
         <Image
-          className={styles.image}
+          className={slug in logos ? `${styles.image} ${styles.logo}` : styles.image}
           src={image}
           alt={project.imageAlt}
           sizes="(max-width: 800px) 100vw, 730px"

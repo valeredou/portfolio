@@ -51,13 +51,16 @@ export const en: Content = {
       teaser: "Two mobile apps",
       context: "Boulanger Group, February to August 2024",
       summary:
-        "Two mobile apps that give home appliances a second life, from warehouse assessment to refurbishment.",
+        "Two mobile apps for the Boulanger Group startup that gives home appliances a second life, from warehouse assessment to refurbishment.",
       work: [
-        "Architecture and full development of the Artisan app, from the Figma designs.",
-        "Rework of state management in the Qualification app.",
+        "Artisan, for managing refurbishment: architecture designed from the Figma mockups, then the app built from scratch.",
+        "Also in Artisan: Keycloak authentication, API integration, reusable components and animated interfaces.",
+        "Qualification, for assessing products in the warehouse: state management rework and data integration throughout the flow.",
         "QR code scanning to identify the product to assess.",
       ],
       role: "Front-end developer, freelance",
+      url: "https://www.reconomia.com/",
+      imageAlt: "Reconomia logo",
     },
     "e-survey": {
       name: "e-survey",
