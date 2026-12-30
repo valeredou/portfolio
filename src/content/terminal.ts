@@ -62,22 +62,16 @@ const fr = {
     joke: "Respirez, c'est une blague\u00a0: rien n'a été installé et rien n'est cassé.",
   },
   marathon: {
-    start:
-      "Objectif\u00a0: 42,195\u00a0km en moins de 3\u00a0h. Entrée pour abandonner, personne ne jugera.",
+    start: "Objectif\u00a0: 42,195\u00a0km en moins de 3\u00a0h. Entrée pour s'arrêter.",
     kilometers: [
-      [1, "km 1\u00a0: départ beaucoup trop rapide. Quelle surprise."],
-      [5, "km 5\u00a0: «\u00a0Je me sens super bien.\u00a0» Retenez cette phrase."],
-      [10, "km 10\u00a0: 42\u00a0min\u00a030. Il salue la foule, venue voir quelqu'un d'autre."],
-      [15, "km 15\u00a0: premier gel. Goût fruits rouges et regrets."],
-      [21, "km 21\u00a0: semi en 1\u00a0h\u00a029. Il prépare déjà son post LinkedIn."],
-      [25, "km 25\u00a0: les jambes ont ouvert un ticket."],
-      [28, "km 28\u00a0: ticket fermé, «\u00a0comportement attendu\u00a0»."],
+      [5, "km 5\u00a0: les jambes sont légères, le sourire aussi."],
+      [21, "km 21\u00a0: semi en 1\u00a0h\u00a029, pile dans l'allure."],
+      [28, "km 28\u00a0: tiens, ça commence à tirer."],
     ] as [number, string][],
-    wall: "km 30\u00a0: LE MUR. Le processus «\u00a0jambes\u00a0» s'est arrêté de façon inattendue.",
+    wall: "km 30\u00a0: LE MUR. Plus de sucre, plus de jambes.",
     end: [
-      "Objectif des 3\u00a0h manqué de 12,195\u00a0km. Si près du but.",
-      "Les chaussures à plaque carbone, elles, vont très bien.",
-      "Nouvel essai dès qu'il saura redescendre un escalier.",
+      "Les 3\u00a0h, ce sera pour la prochaine fois.",
+      "30\u00a0km quand même\u00a0: ça fait une belle sortie longue.",
     ],
   },
 };
@@ -141,21 +135,16 @@ const en: typeof fr = {
     joke: "Breathe, it's a joke: nothing was installed and nothing is broken.",
   },
   marathon: {
-    start: "Goal: 42.195\u00a0km in under 3\u00a0hours. Press Enter to give up, nobody will judge.",
+    start: "Goal: 42.195\u00a0km in under 3\u00a0hours. Press Enter to stop.",
     kilometers: [
-      [1, "km 1: went out far too fast. What a surprise."],
-      [5, "km 5: “I feel amazing.” Remember that sentence."],
-      [10, "km 10: 42:30. He waves at the crowd, who came to see someone else."],
-      [15, "km 15: first gel. Tastes of red berries and regret."],
-      [21, "km 21: half in 1:29. He is already drafting the LinkedIn post."],
-      [25, "km 25: the legs have opened a ticket."],
-      [28, "km 28: ticket closed, “working as intended”."],
+      [5, "km 5: light legs, big smile."],
+      [21, "km 21: half in 1:29, right on pace."],
+      [28, "km 28: hmm, the legs are getting heavy."],
     ],
-    wall: "km 30: THE WALL. The process “legs” quit unexpectedly.",
+    wall: "km 30: THE WALL. No sugar left, no legs left.",
     end: [
-      "Missed the 3-hour goal by 12.195\u00a0km. So close.",
-      "The carbon-plated shoes, however, are doing great.",
-      "Next attempt as soon as he can walk down a flight of stairs.",
+      "Under 3\u00a0hours will have to wait for next time.",
+      "Still, 30\u00a0km makes for a lovely long run.",
     ],
   },
 };

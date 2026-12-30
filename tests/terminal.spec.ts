@@ -91,7 +91,7 @@ test("les réponses jouées s'interrompent avec Entrée, et vont droit à la fin
   await button(page).click();
   await input(page).fill("run marathon");
   await input(page).press("Enter");
-  await expect(answers(page)).toContainText("km 1 :");
+  await expect(answers(page)).toContainText("km 5 :");
   await input(page).press("Enter");
   await expect(answers(page)).toContainText("^C");
   const stopped = await answers(page).textContent();
