@@ -4,15 +4,19 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { type Group, Matrix4, type PerspectiveCamera } from "three";
 import { type DeviceModel, devices, loadDevice } from "./devices";
-import { createDrops, HANDOFF } from "./drops/drops";
+import { createDrops, HANDOFF, START } from "./drops/drops";
+import { Spring } from "./drops/spring";
 import {
   ARRIVAL_END,
   approach,
   arrivalAt,
+  blend,
   CAMERA_DISTANCE,
   createLayout,
   createPose,
+  createTypingPose,
   type Layout,
+  mix,
   type Pose,
   screenProjection,
   smoothstep,
@@ -20,6 +24,8 @@ import {
   toMatrix3d,
   visibleRect,
 } from "./geometry";
+import { bridge } from "./keyboard/bridge";
+import { createKeyboard } from "./keyboard/keyboard";
 import { currentDevice, type DeviceKind, PHONE_QUERY } from "./models";
 import { createBackdrop, createStudio } from "./studio";
 
@@ -30,6 +36,10 @@ export type SceneElements = Record<
 
 /** Le temps que la première image, identique à la page, soit à l'écran. */
 const ARRIVAL_DELAY = 100;
+/** Part du trajet où le clavier n'est plus assez visible pour répondre. */
+const KEYBOARD_END = 0.35;
+/** Largeur minimale de l'écran 3D, en pixels, pour y lire un terminal. */
+const MIN_TERMINAL = 460;
 const NEAR = 5;
 const FAR = 18;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -87,6 +97,10 @@ function Rig({
     return links ? createDrops(kind, gl, invalidate, links) : null;
   }, [elements, gl, invalidate, kind]);
   useEffect(() => drops?.start(), [drops]);
+  const keyboard = useMemo(
+    () => (model?.keys ? createKeyboard(model.keys, invalidate) : null),
+    [invalidate, model],
+  );
 
   // État du mouvement, hors de React : il change à chaque image.
   const motion = useRef({
@@ -101,7 +115,27 @@ function Rig({
     waiting: { x: 0, y: 0, fontSize: 0 },
     lastFrame: 0,
     slowFrames: 0,
+    /** De 0 à 1 : l'appareil tourné vers la personne, terminal à l'écran. */
+    typing: new Spring(90, 19),
   }).current;
+
+  useEffect(() => {
+    if (!keyboard) return;
+    const stop = keyboard.start();
+    bridge.wake = () => invalidate();
+    bridge.canHost = () => {
+      const { layout } = motion;
+      if (!motion.started || !layout || motion.travel >= KEYBOARD_END) return false;
+      const { screen } = devices.mac;
+      return 2 * screen.halfWidth * createTypingPose(layout, devices.mac).scale >= MIN_TERMINAL;
+    };
+    return () => {
+      stop();
+      bridge.wake = () => {};
+      bridge.canHost = () => false;
+      bridge.onLost();
+    };
+  }, [invalidate, keyboard, motion]);
 
   useEffect(() => {
     const phone = matchMedia(PHONE_QUERY);
@@ -285,6 +319,8 @@ function Rig({
         parts.name.style.clipPath = "inset(0)";
         for (const part of [parts.notch, parts.lead, parts.paper]) part.style.opacity = "0";
         drops?.update(null);
+        keyboard?.update(null, 0, true);
+        motion.typing.step(0, 0, true);
       }
       return;
     }
@@ -300,10 +336,18 @@ function Rig({
     target.scale *= 1 - 0.035 * hit;
     target.tilt += device.flex * hit;
     const page = { scale: layout.fullScale, x: layout.width / 2, y: layout.endY };
-    const pose = approach(target, page, arrival.device);
+    const turning = motion.typing.step(Number(bridge.open), elapsed, motion.reduced);
+    const typing = motion.typing.value;
+    const front = createTypingPose(layout, device);
+    const pose = blend(approach(target, page, arrival.device), front, typing);
     const { waiting } = motion;
     const waitingScale = waiting.fontSize / (device.nameSize * 2 * device.screen.halfWidth);
-    const namePose = approach(target, { ...waiting, scale: waitingScale }, arrival.name);
+    const namePose = blend(
+      approach(target, { ...waiting, scale: waitingScale }, arrival.name),
+      front,
+      typing,
+    );
+    if (bridge.screen && typing) placeTerminal(bridge.screen, layout, device, pose, front, travel);
     placeHtml(parts, layout, device, {
       travel,
       pose,
@@ -337,9 +381,19 @@ function Rig({
     const busy = drops?.update({
       ...{ layout, pose, travel, elapsed },
       camera: camera as PerspectiveCamera,
-      seconds: since,
-      reduced: motion.reduced,
+      // Devant le terminal, elles rentrent dans le bord de l'écran, par où elles sont venues.
+      seconds: typing
+        ? Math.min(since, mix(START + 1.72, START, Math.min(typing * 1.6, 1)))
+        : since,
+      reduced: motion.reduced && !typing,
     });
+    const typed = keyboard?.update(
+      travel < KEYBOARD_END
+        ? { camera: camera as PerspectiveCamera, width: layout.width, height: layout.height }
+        : null,
+      elapsed,
+      motion.reduced,
+    );
     // Appareil trop lent : moins de pixels, même mouvement. 30 images/s peut être l'économie d'énergie de
     // l'iPhone : la seconde baisse attend donc un vrai ralentissement.
     if (elapsed < 1000) {
@@ -367,7 +421,8 @@ function Rig({
     gl.render(backdrop.scene, camera);
     drops?.draw(backdrop.scene, camera as PerspectiveCamera);
 
-    if (travel === goal && seconds === ARRIVAL_END && !busy) {
+    const still = typing === 1 || !busy;
+    if (travel === goal && seconds === ARRIVAL_END && still && !turning && !typed) {
       motion.lastFrame = 0;
       return;
     }
@@ -485,6 +540,27 @@ function placeHtml(
   box.style.width = `${width * rect.width + 2}px`;
   box.style.height = `${height * rect.height + 1}px`;
   box.style.borderRadius = `0 0 ${round}px ${round}px`;
+}
+
+/** Le terminal, à plat sur l'écran 3D : composé à sa taille finale, il suit l'appareil pendant qu'il se tourne. */
+function placeTerminal(
+  { style }: HTMLElement,
+  layout: Layout,
+  device: (typeof devices)[DeviceKind],
+  pose: Pose,
+  front: Pose,
+  travel: number,
+) {
+  const { halfWidth, halfHeight, cornerRadius } = device.screen;
+  const { x, y } = visibleRect(layout, travel);
+  // Un peu plus grand que la dalle : son bord clair ne dépasse pas.
+  const over = 2;
+  const width = Math.round(2 * halfWidth * front.scale);
+  style.width = `${width + 2 * over}px`;
+  style.height = `${Math.round(2 * halfHeight * front.scale) + 2 * over}px`;
+  style.borderRadius = `${cornerRadius * front.scale + over}px`;
+  const zoom = layout.screen.width / width;
+  style.transform = `${toMatrix3d(screenProjection(layout, pose, y))} translate(${x - over * zoom}px, ${y - over * zoom}px) scale(${zoom})`;
 }
 
 const step = new Matrix4();

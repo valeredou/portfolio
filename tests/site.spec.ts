@@ -55,7 +55,7 @@ test("une adresse inconnue répond 404", async ({ request }) => {
   }
 });
 
-test("clavier : chaque lien est atteint dans l'ordre, visible et avec un contour", async ({
+test("clavier : chaque lien et le bouton du terminal sont atteints dans l'ordre, visible et avec un contour", async ({
   page,
 }) => {
   // La scène s'installe sur l’accueil, et la CI la dessine sans carte graphique.
@@ -65,7 +65,7 @@ test("clavier : chaque lien est atteint dans l'ordre, visible et avec un contour
     // Les liens de la scène s'ajoutent à la page une fois l'arrivée jouée.
     const drops = page.locator("[data-part=links] a");
     if (await drops.count()) await expect(drops.first()).toBeVisible({ timeout: 60_000 });
-    const links = page.locator("a[href]:visible");
+    const links = page.locator("a[href]:visible, button[aria-haspopup=dialog]");
     const count = await links.count();
     expect(count).toBeGreaterThan(5);
     for (let i = 0; i < count; i++) {
@@ -84,6 +84,6 @@ test("clavier : le lien d'évitement mène au contenu", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.keyboard.press("Tab");
-  // Une case, ou une goutte de la scène si elle est déjà là.
-  await expect(page.locator("main a:focus")).toBeVisible();
+  // Le bouton du terminal, ou une goutte de la scène si elle est déjà là.
+  await expect(page.locator("main :is(a, button):focus")).toBeVisible();
 });

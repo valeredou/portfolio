@@ -170,6 +170,31 @@ export function approach(
   };
 }
 
+/** Bascule commune à l'appareil et à son écran : l'écran est exactement de face, donc son texte reste net. */
+const TYPING_TILT = 0.36;
+
+/** Le terminal dans l'écran : l'appareil se tourne vers la personne, clavier visible, pavé tactile en partie coupé. */
+export function createTypingPose({ width, height }: Layout, { screen }: Framing): Pose {
+  const scale = Math.min((width - 32) / 3.3, (height - 56) / (2 * screen.halfHeight + 1.12));
+  return {
+    ...{ scale, x: width / 2, y: 38 + screen.halfHeight * scale },
+    ...{ yaw: 0, pitch: TYPING_TILT, tilt: TYPING_TILT, lift: 0 },
+  };
+}
+
+/** De `from` à `to`, comme un déplacement de caméra : l'échelle est multipliée, le reste ajouté. */
+export function blend(from: Pose, to: Pose, t: number): Pose {
+  return {
+    scale: from.scale * (to.scale / from.scale) ** t,
+    x: mix(from.x, to.x, t),
+    y: mix(from.y, to.y, t),
+    yaw: mix(from.yaw, to.yaw, t),
+    pitch: mix(from.pitch, to.pitch, t),
+    tilt: mix(from.tilt, to.tilt, t),
+    lift: mix(from.lift, to.lift, t),
+  };
+}
+
 /** Partie de la bande de contenu visible sur l'écran : le nom d'abord, puis les rubriques. */
 export function visibleRect({ width, screen, endY, slide, gap }: Layout, travel: number): Rect {
   return {

@@ -32,7 +32,8 @@ import { Spring } from "./spring";
 // se détachent de son bord et se rejoignent en bas de la fenêtre, où elles forment une barre (dock.ts).
 // Sur iPhone, deux gouttes à cheval sur chaque bord, sous le nom.
 
-const START = 1.38;
+/** Sortie des gouttes, en secondes depuis le début de l'arrivée. */
+export const START = 1.38;
 const SPLIT = 0.22;
 /** Part du trajet où le HTML remplace la 3D. Avant, rien en HTML ne doit couvrir le canvas. */
 export const HANDOFF = 0.05;
