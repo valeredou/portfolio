@@ -33,13 +33,13 @@
   width: 100%;
   height: auto;
   margin-top: var(--space-m);
+  border: 1px solid rgb(20 28 40 / 12%);
   border-radius: var(--radius-s);
 }
 
 .details .logo {
   aspect-ratio: 4 / 1;
   padding: 0 30%;
-  border: 1px solid rgb(20 28 40 / 12%);
   background: #fff;
   object-fit: contain;
   object-position: center;
