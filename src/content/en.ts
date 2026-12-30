@@ -32,11 +32,19 @@ export const en: Content = {
       context: "Personal project, in progress",
       summary: "An iOS running app where friends compete, solo or in groups, in a 3D world.",
       work: [
-        "Development of the mobile app with React Native and Expo.",
-        "Exploring interactive 3D on a phone with React Three Fiber.",
+        "A weekly running goal, a leaderboard between friends and invite links.",
+        "A 3D runner, prepared in Blender and rendered on the phone with React Three Fiber.",
+        "A real route along the Seine, generated from OpenStreetMap data.",
         "An AI-assisted workflow to scope and document each feature.",
       ],
       role: "Design and development",
+      screens: {
+        seine: "The 3D runner, seen from behind, on a tree-lined track along the Seine",
+        home: "The home screen, in French: two of this week's three runs done, and a recap of last week",
+        leaderboard:
+          "The weekly leaderboard between six friends, in French, with their runs and kilometres",
+      },
+      screensNote: "App in development, shown with sample data. Map:",
     },
     reconomia: {
       name: "Reconomia",

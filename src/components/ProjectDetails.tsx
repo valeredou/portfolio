@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { contents, images, type Locale, type Slug, tech } from "@/content";
+import { contents, images, type Locale, type Slug, screens, tech } from "@/content";
 import styles from "./ProjectDetails.module.css";
 
 type Props = { lang: Locale; slug: Slug; titleId?: string; modal?: boolean };
@@ -27,6 +27,22 @@ export function ProjectDetails({ lang, slug, titleId, modal = false }: Props) {
           sizes="(max-width: 800px) 100vw, 730px"
           preload={!modal}
         />
+      )}
+      {"screens" in project && (
+        <figure className={styles.screens}>
+          {(["seine", "home", "leaderboard"] as const).map((screen) => (
+            <Image
+              key={screen}
+              src={screens[screen]}
+              alt={project.screens[screen]}
+              sizes="(max-width: 600px) 100vw, 240px"
+            />
+          ))}
+          <figcaption>
+            {project.screensNote}{" "}
+            <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+          </figcaption>
+        </figure>
       )}
       <div className={styles.columns}>
         <div>

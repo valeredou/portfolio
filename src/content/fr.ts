@@ -33,11 +33,19 @@ export const fr = {
       summary:
         "Une application iOS de course à pied où des amis s'affrontent, seuls ou en groupe, dans un monde en 3D.",
       work: [
-        "Développement de l'application mobile avec React Native et Expo.",
-        "Exploration de la 3D interactive sur téléphone avec React Three Fiber.",
+        "Un objectif de sorties par semaine, un classement entre amis et des invitations par lien.",
+        "Un coureur en 3D, préparé dans Blender et affiché sur le téléphone avec React Three Fiber.",
+        "Un vrai parcours le long de la Seine, généré à partir des données d'OpenStreetMap.",
         "Un flux de travail assisté par IA pour cadrer et documenter chaque fonctionnalité.",
       ],
       role: "Conception et développement",
+      screens: {
+        seine: "Le coureur en 3D, vu de dos, sur une piste bordée d'arbres le long de la Seine",
+        home: "L'accueil : deux sorties faites sur les trois de la semaine, et le bilan de la semaine passée",
+        leaderboard:
+          "Le classement de la semaine entre six amis, avec les sorties et les kilomètres",
+      },
+      screensNote: "Application en développement, avec des données d'exemple. Carte :",
     },
     reconomia: {
       name: "Reconomia",
