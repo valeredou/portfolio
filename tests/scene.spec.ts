@@ -193,7 +193,7 @@ test("le menu et le clavier font entrer dans l'écran", { tag: "@webkit" }, asyn
 
   await scrollPage(page, 0);
   await settle(page);
-  await dropLinks(page).last().focus();
+  await page.getByRole("button", { name: "Terminal", exact: true }).focus();
   // Dans Safari, Tab ne passe par les liens qu'avec Option.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(firstTile(page)).toBeFocused();

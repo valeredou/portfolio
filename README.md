@@ -35,4 +35,4 @@ les interactions sensibles au moteur de rendu.
 
 ## Textes
 
-`src/content/fr.ts` fait foi et définit la structure ; `src/content/en.ts` doit contenir les mêmes clés, sinon le build échoue. Les données communes aux deux langues sont dans `src/content/index.ts`.
+`src/content/fr.ts` fait foi et définit la structure ; `src/content/en.ts` doit contenir les mêmes clés, sinon le build échoue. Les données communes aux deux langues sont dans `src/content/index.ts`. Les textes propres au terminal (« dd » sur l'accueil) sont dans `src/content/terminal.ts`, dans les deux langues.

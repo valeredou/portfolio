@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { ProjectDetails } from "@/components/ProjectDetails";
 import { Projects } from "@/components/Projects";
 import { Scene } from "@/components/scene/Scene";
+import { Terminal } from "@/components/terminal/Terminal";
 import {
   contents,
   email,
@@ -16,6 +17,7 @@ import {
   projectPath,
   slugs,
 } from "@/content";
+import { terminal } from "@/content/terminal";
 import styles from "./page.module.css";
 
 type Props = { params: Promise<{ lang: Locale }> };
@@ -43,6 +45,7 @@ export default async function HomePage({ params }: Props) {
             { label: emailLink, href: `mailto:${email}` },
             cv,
           ]}
+          terminal={<Terminal lang={lang} shell={terminal[lang].shell} />}
         >
           <Glass />
           <section id={sections.projects.id} aria-labelledby="projects-title">

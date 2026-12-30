@@ -22,11 +22,13 @@ export function Scene({
   name,
   lead,
   links,
+  terminal,
   children,
 }: {
   name: string;
   lead: string;
   links: Link[];
+  terminal: ReactNode;
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -114,6 +116,7 @@ export function Scene({
           <div />
         </div>
         <Links links={links} />
+        {terminal}
       </div>
       <div className={styles.pin}>
         <div className={styles.inner} data-part="inner">

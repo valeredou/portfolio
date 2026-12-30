@@ -2,6 +2,7 @@ import { Group, type Mesh, type MeshStandardMaterial, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Framing } from "./geometry";
+import { type Keys, prepareKeys } from "./keyboard/keyboard";
 import { type DeviceKind, downloadModel } from "./models";
 import { createScreen } from "./screen";
 
@@ -12,6 +13,8 @@ export type DeviceModel = {
   object: Group;
   /** Points de la page et onde du nom, voir screen.ts. */
   panel: ReturnType<typeof createScreen>;
+  /** Touches du MacBook. */
+  keys: Keys | null;
 };
 
 type Device = Framing & {
@@ -148,7 +151,8 @@ export function loadDevice(kind: DeviceKind) {
     .then((file) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, ""))
     .then((gltf) => {
       const panel = createScreen(devices[kind].screen);
-      return { object: new Group().add(devices[kind].prepare(gltf.scene), panel), panel };
+      const object = new Group().add(devices[kind].prepare(gltf.scene), panel);
+      return { object, panel, keys: kind === "mac" ? prepareKeys(object) : null };
     });
   return models[kind];
 }

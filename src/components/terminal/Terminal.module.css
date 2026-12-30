@@ -1,0 +1,419 @@
+/* Le bouton : même verre que la barre de liens. Il s'efface quand elle se forme, dont il prendrait la place. */
+.open {
+  --size: 48px;
+  --edge: 28px;
+  /* En attendant la scène, il défile avec le nom : il ne reste pas posé sur les rubriques. */
+  position: absolute;
+  z-index: 3;
+  top: calc(100svh - var(--edge) - var(--size));
+  right: var(--edge);
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  color: inherit;
+  background: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1.5px #fff,
+    inset 0 -8px 10px -7px rgb(20 28 40 / 16%),
+    var(--shadow-panel);
+  cursor: pointer;
+  transition:
+    opacity 0.18s,
+    visibility 0.18s,
+    scale 0.1s ease-out;
+}
+
+[data-on] .open {
+  position: fixed;
+  top: auto;
+  bottom: var(--edge);
+}
+
+:root:has([data-part="links"][data-docked="true"]) .open {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Sans `visibility` : le bouton doit pouvoir reprendre le focus dès la fermeture. */
+:root:has(dialog[open]) .open {
+  opacity: 0;
+}
+
+.open svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.open path {
+  stroke-width: 2.1;
+}
+
+.open span {
+  position: absolute;
+  right: calc(100% + 10px);
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 86%);
+  box-shadow: var(--shadow-panel);
+  font: 500 14px / 1.4 var(--font);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+  pointer-events: none;
+}
+
+.open:focus-visible span {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .open:hover {
+    background: rgb(255 255 255 / 92%);
+  }
+
+  .open:hover span {
+    opacity: 1;
+  }
+}
+
+/* La boîte de dialogue couvre la fenêtre, transparente : le clavier 3D reste visible et cliquable à côté. */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  background: none;
+  opacity: 1;
+  transition:
+    opacity 0.18s,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+
+.dialog:not([open]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+  }
+}
+
+.dialog::backdrop {
+  background: none;
+}
+
+.panel {
+  --quiet: var(--color-muted);
+  --chip: rgb(11 15 20 / 8%);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 26px 20px;
+  overflow: hidden;
+  font:
+    15px / 1.55 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+/* Dans l'écran du MacBook : placé et tourné par la scène. Le noir se fond dans la dalle et son encoche. */
+.dialog[data-place="screen"] .panel {
+  --quiet: #9aa3b0;
+  --chip: rgb(255 255 255 / 13%);
+  top: 0;
+  left: 0;
+  padding: 34px 32px 24px;
+  color: #f2f4f7;
+  background: #000;
+  font-size: clamp(15px, 1.05vw, 19px);
+  transform-origin: 0 0;
+}
+
+/* En fenêtre de verre, au-dessus du clavier 3D. */
+.dialog[data-place="glass"] .panel {
+  top: max(20px, 8svh);
+  left: 50%;
+  width: min(680px, 100% - 56px);
+  height: clamp(250px, 47svh, 460px);
+  border-radius: var(--radius-m);
+  background: rgb(255 255 255 / 76%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: 0 24px 60px rgb(20 28 40 / 24%);
+  translate: -50% 0;
+}
+
+.dialog[data-place="glass"] .panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(143deg, #fff, rgb(255 255 255 / 30%) 50%, #fff);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.log {
+  min-height: 0;
+  padding-right: 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--quiet) transparent;
+}
+
+.entry + .entry {
+  margin-top: 12px;
+}
+
+.echo,
+.prompt {
+  color: var(--quiet);
+}
+
+.prompt {
+  white-space: pre;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 23ch 1fr;
+  gap: 0 1em;
+}
+
+.row span:last-child {
+  color: var(--quiet);
+}
+
+.log :is(a, button) {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline 1px;
+  text-decoration-color: var(--quiet);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* En colonne, la graisse suffit à dire que ça se clique. */
+.row button:not(:hover) {
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .log :is(a, button):hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.form {
+  display: flex;
+  align-items: center;
+}
+
+/* 16 px au moins, sinon iOS agrandit la page. */
+.form input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-size: max(16px, 1em);
+  caret-color: currentColor;
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--quiet);
+  background: none;
+  cursor: pointer;
+}
+
+.close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    color: inherit;
+    background: var(--chip);
+  }
+}
+
+.panel :focus-visible:not(input) {
+  outline-color: currentColor;
+}
+
+.log:focus-visible {
+  outline-offset: -2px;
+}
+
+.suggestions {
+  display: none;
+}
+
+/* Au doigt : les commandes à portée du pouce. */
+@media (hover: none), (max-width: 599px) {
+  .suggestions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    margin-inline: -18px;
+    padding-inline: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .suggestions button {
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 22px;
+    color: inherit;
+    background: var(--chip);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 599px) {
+  .open {
+    --size: 44px;
+    --edge: 14px;
+  }
+
+  /* Au-dessus du clavier d'iOS : toute la hauteur visible, voir Terminal.tsx. */
+  .dialog[data-place="glass"] .panel {
+    top: calc(var(--top, 0px) + 10px + env(safe-area-inset-top));
+    width: calc(100% - 20px);
+    height: calc(var(--height, 100dvh) - 20px - env(safe-area-inset-top));
+    max-height: 560px;
+    padding: 18px 18px 8px;
+  }
+
+  /* La saisie reste en bas, près du pouce. */
+  .log {
+    flex: 1;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .row + .row {
+    margin-top: 8px;
+  }
+
+  .form input {
+    height: 44px;
+  }
+}
+
+/* Le métier occupe toute la largeur : le bouton passe au-dessus de lui. */
+@media (max-width: 385px) {
+  .open {
+    top: calc(100svh - 84px - var(--size));
+  }
+
+  [data-on] .open {
+    bottom: 84px;
+  }
+}
+
+/* Sans la scène, le bouton suit le métier, avec son nom. */
+[data-flat] .open {
+  position: relative;
+  inset: auto;
+  display: flex;
+  gap: 10px;
+  width: auto;
+  margin: var(--space-m) auto var(--space-l);
+  padding: 0 18px;
+}
+
+[data-flat] .open span {
+  position: static;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* Téléphone couché : pas de scène non plus, voir LOW_QUERY dans Scene.tsx. */
+@media (max-height: 499px) and (orientation: landscape) {
+  .open {
+    position: relative;
+    inset: auto;
+    display: flex;
+    gap: 10px;
+    width: auto;
+    margin: var(--space-m) auto var(--space-l);
+    padding: 0 18px;
+  }
+
+  .open span {
+    position: static;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+
+@media (scripting: none) {
+  .open {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .open,
+  .dialog[data-place="glass"] .panel {
+    background: #fafbfc;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
