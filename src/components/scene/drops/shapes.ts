@@ -54,3 +54,8 @@ export function envelope(depth: number, bevel: number) {
     .quadraticCurveTo(1.3, 0, 2.6, 0);
   return relief([body, flap], 19, depth, bevel);
 }
+
+/** Feuille de 20 sur 26 au coin plié, « CV » découpé dedans. Le pli a le même joint que l'enveloppe. */
+const RESUME =
+  "M3.4 0H11V5.6Q11 9 14.4 9H20V22.6Q20 26 16.6 26H3.4Q0 26 0 22.6V3.4Q0 0 3.4 0ZM13.2 1.3Q13.2.6 13.8 1L19 6.2Q19.4 6.8 18.7 6.8H14.6Q13.2 6.8 13.2 5.4ZM8.98 14.03A4 4 0 1 0 8.98 19.97L7.47 18.3A1.75 1.75 0 1 1 7.47 15.7ZM9.6 13.1L12.5 20.9H14.9L17.8 13.1H15.3L13.7 17.9L12.1 13.1Z";
+export const resume = (depth: number, bevel: number) => relief(fromPath(RESUME), 26, depth, bevel);

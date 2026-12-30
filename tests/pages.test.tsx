@@ -75,9 +75,13 @@ describe.each([
       expect(link?.textContent).toContain(content.projects[slug].name);
       expect(link?.textContent).toContain(content.projects[slug].teaser);
     }
-    expect(page.getByRole("link", { name: content.cv.label }).getAttribute("href")).toBe(
+    // Dans la dernière goutte de la scène, puis dans la rubrique Contact.
+    const cvLinks = page.getAllByRole("link", { name: content.cv.label });
+    expect(cvLinks.map((link) => link.getAttribute("href"))).toEqual([
       content.cv.href,
-    );
+      content.cv.href,
+    ]);
+    expect(doc.querySelector("[data-part=links] li:last-child a")).toBe(cvLinks[0]);
     expect(doc.querySelectorAll('section a[href="mailto:contact@valeredouille.com"]')).toHaveLength(
       2,
     );

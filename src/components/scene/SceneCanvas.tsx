@@ -2,9 +2,8 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { type Group, Matrix4, type Object3D, type PerspectiveCamera } from "three";
+import { type Group, Matrix4, type PerspectiveCamera } from "three";
 import { type DeviceModel, devices, loadDevice } from "./devices";
-import { loadAvatar } from "./drops/avatar";
 import { createDrops, HANDOFF } from "./drops/drops";
 import {
   ARRIVAL_END,
@@ -83,11 +82,10 @@ function Rig({
   const studio = useMemo(() => createStudio(gl), [gl]);
   const backdrop = useMemo(createBackdrop, []);
   const rig = useRef<Group>(null);
-  const [avatar, setAvatar] = useState<Object3D | null>(null);
   const drops = useMemo(() => {
     const links = elements.current?.links;
-    return links && avatar ? createDrops(kind, gl, invalidate, links, avatar) : null;
-  }, [avatar, elements, gl, invalidate, kind]);
+    return links ? createDrops(kind, gl, invalidate, links) : null;
+  }, [elements, gl, invalidate, kind]);
   useEffect(() => drops?.start(), [drops]);
 
   // État du mouvement, hors de React : il change à chaque image.
@@ -156,12 +154,8 @@ function Rig({
   useEffect(() => {
     let current = true;
     setModel(null);
-    Promise.all([loadDevice(kind), loadAvatar()]).then(
-      ([loaded, avatar]) => {
-        if (!current) return;
-        setModel(loaded);
-        setAvatar(avatar);
-      },
+    loadDevice(kind).then(
+      (loaded) => current && setModel(loaded),
       (error) => current && onError(error),
     );
     return () => {

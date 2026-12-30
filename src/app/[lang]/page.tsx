@@ -41,7 +41,7 @@ export default async function HomePage({ params }: Props) {
             { label: "GitHub", href: github },
             { label: "LinkedIn", href: linkedin },
             { label: emailLink, href: `mailto:${email}` },
-            { label: sections.path.title, href: `#${sections.path.id}` },
+            cv,
           ]}
         >
           <Glass />

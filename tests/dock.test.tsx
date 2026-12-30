@@ -8,7 +8,7 @@ import { Links } from "@/components/scene/drops/Links";
 
 afterEach(cleanup);
 
-const links = ["GitHub", "LinkedIn", "E-mail", "Parcours"].map((label) => ({
+const links = ["GitHub", "LinkedIn", "E-mail", "CV (PDF)"].map((label) => ({
   label,
   href: `#${label}`,
 }));

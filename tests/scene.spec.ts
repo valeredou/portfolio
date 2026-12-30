@@ -233,7 +233,7 @@ test("les gouttes sont de vrais liens, puis une barre qui ne quitte plus la page
   await page.goto(path);
   await expect(dropLinks(page).first()).toBeHidden();
   await settle(page);
-  for (const [i, name] of ["GitHub", "LinkedIn", "E-mail", "Parcours"].entries()) {
+  for (const [i, name] of ["GitHub", "LinkedIn", "E-mail", "CV (PDF)"].entries()) {
     await expect(dropLinks(page).nth(i)).toHaveAccessibleName(name);
   }
   expect(await reachable()).toEqual(all);
@@ -252,8 +252,9 @@ test("les gouttes sont de vrais liens, puis une barre qui ne quitte plus la page
 
   await scrollPage(page, 0);
   await settle(page);
+  const opened = page.waitForRequest("**/cv/CV-Valere-Douille.pdf");
   await dropLinks(page).last().click();
-  await expect(page.getByRole("heading", { name: "Parcours" })).toBeInViewport({ ratio: 1 });
+  await opened;
 });
 
 test.describe("iPhone droit, 320 x 568", () => {
