@@ -6,6 +6,7 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "tests",
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: { baseURL },
@@ -14,7 +15,7 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
     // Moteur de Safari, mais ni Safari ni un iPhone : ne remplace pas l'essai sur un vrai appareil.
-    { name: "webkit", use: devices["Desktop Safari"], testMatch: "scene.spec.ts" },
+    { name: "webkit", use: devices["Desktop Safari"], grep: /@webkit/ },
   ],
   // Sert le dernier build : lancer `pnpm build` avant.
   webServer: { command: `pnpm start --port ${port}`, url: `${baseURL}/fr` },
