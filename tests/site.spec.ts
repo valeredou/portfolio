@@ -99,8 +99,10 @@ test("chaque langue propose son CV, et l'ancienne adresse mène au nouveau", asy
 }) => {
   for (const { lang, content } of sites) {
     await page.goto(home[lang]);
-    const link = page.getByRole("link", { name: content.cv.label });
-    await expect(link).toHaveAttribute("href", content.cv.href);
+    // Dans la dernière goutte de la scène, puis dans la rubrique Contact.
+    const { label, href } = content.cv;
+    await expect(page.locator("[data-part=links] a").last()).toHaveAttribute("href", href);
+    await expect(page.locator(`a[href="${href}"]`)).toHaveText([label, label]);
     const response = await request.get(content.cv.href);
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("application/pdf");

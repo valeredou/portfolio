@@ -9,7 +9,6 @@ import {
   LinearMipmapLinearFilter,
   Mesh,
   MeshPhysicalMaterial,
-  type Object3D,
   type PerspectiveCamera,
   Quaternion,
   RawShaderMaterial,
@@ -24,7 +23,7 @@ import { devices } from "../devices";
 import { type Layout, mix, type Pose, smoothstep } from "../geometry";
 import type { DeviceKind } from "../models";
 import { createDock } from "./dock";
-import { envelope, github, linkedin } from "./shapes";
+import { envelope, github, linkedin, resume } from "./shapes";
 import { createCamera, toneShader } from "./snapshot";
 import { Spring } from "./spring";
 
@@ -37,8 +36,6 @@ const START = 1.38;
 const SPLIT = 0.22;
 /** Part du trajet où le HTML remplace la 3D. Avant, rien en HTML ne doit couvrir le canvas. */
 export const HANDOFF = 0.05;
-/** Angle de l'avatar : tourné vers l'écran du Mac, puis presque de face dans la barre. */
-const FACE = -0.12;
 const SETTLE = 1.5;
 const LINKEDIN_BLUE = new Color("#0a66c2");
 const tints = [
@@ -115,13 +112,12 @@ type Frame = {
   reduced: boolean;
 };
 
-/** `element` : les liens HTML (Links.tsx). `avatar` : la dernière goutte. */
+/** `element` : les liens HTML (Links.tsx). */
 export function createDrops(
   kind: DeviceKind,
   gl: WebGLRenderer,
   invalidate: () => void,
   element: HTMLElement,
-  avatar: Object3D,
 ) {
   const phone = kind === "phone";
   const { screen } = devices[kind];
@@ -145,12 +141,8 @@ export function createDrops(
     new Mesh(github(0.09, 0.008).scale(1.2, 1.2, 1.2), ink),
     new Mesh(linkedin(0.09, 0.008).scale(1.02, 1.02, 1.02), linkedinInk),
     new Mesh(envelope(0.1, 0.014).scale(0.86, 0.86, 0.86), ink),
-    avatar,
+    new Mesh(resume(0.082, 0.0115).scale(1.05, 1.05, 1.05), ink),
   ];
-  // Assez grand pour lire le visage : la goutte coupe les épaules.
-  shapes[3].scale.setScalar(1.16);
-  shapes[3].position.y = 0.1;
-  const homeFace = phone ? 0 : 0.3;
 
   const object = new Group();
   const dock = createDock(element, phone);
@@ -215,7 +207,6 @@ export function createDrops(
     if (photographed) return;
     photographed = true;
     const canvases = element.querySelectorAll<HTMLCanvasElement>("canvas[data-icon]");
-    shapes[3].rotation.y = FACE;
     shapes.forEach((shape, i) => {
       photograph(gl, environment(), shape, canvases[i]);
     });
@@ -296,7 +287,6 @@ export function createDrops(
       // Chaque logo se met de face, comme sa photo dans la barre, avant de lui céder la place.
       const turn = smoothstep(0, HANDOFF * 0.6, travel);
       front.setFromRotationMatrix(object.matrixWorld).invert().multiply(camera.quaternion);
-      shapes[3].rotation.y = mix(homeFace, FACE, turn);
       const edge = screen.halfWidth + (phone ? 0.034 : 0.045);
 
       items.forEach(({ logo, active, press }, i) => {
@@ -305,7 +295,7 @@ export function createDrops(
         let offset = (1.5 - i) * 0.475;
         let rest = edge + radius * 0.22;
         if (phone) {
-          // GitHub et l'avatar en haut : celles du bas glissent vers le milieu de la barre sans croiser personne.
+          // GitHub et le CV en haut : celles du bas glissent vers le milieu de la barre sans croiser personne.
           side = i < 2 ? -1 : 1;
           middle = -screen.halfHeight + 74 * px;
           offset = (i % 3 ? -31 : 31) * px;
