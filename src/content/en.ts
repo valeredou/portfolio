@@ -94,6 +94,7 @@ export const en: Content = {
     },
   ],
   emailLink: "Email",
+  cv: { label: "CV (PDF)", href: "/cv/CV-Valere-Douille-EN.pdf" },
   contact: {
     cta: "Let's talk about your project",
     context: "Freelance, based in Lille, France",

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HomePage({ params }: Props) {
   const { lang } = await params;
-  const { job, tagline, sections, projects, projectPage, path, contact, credits, emailLink } =
+  const { job, tagline, sections, projects, projectPage, path, contact, credits, emailLink, cv } =
     contents[lang];
 
   return (
@@ -107,6 +107,9 @@ export default async function HomePage({ params }: Props) {
                 </li>
                 <li>
                   <a href={github}>GitHub</a>
+                </li>
+                <li>
+                  <a href={cv.href}>{cv.label}</a>
                 </li>
               </ul>
             </div>
