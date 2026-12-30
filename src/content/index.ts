@@ -1,7 +1,11 @@
 import type { StaticImageData } from "next/image";
 import esurvey from "./e-survey.jpg";
+import esurveyCover from "./e-survey-cover.webp";
 import { en } from "./en";
 import { fr } from "./fr";
+import staminaHome from "./stamina-home.webp";
+import staminaLeaderboard from "./stamina-leaderboard.webp";
+import staminaSeine from "./stamina-seine.webp";
 
 // Même structure que le français, avec d'autres textes : une clé ou un élément de liste oublié casse le build.
 type Translated<T> = T extends string ? string : { readonly [K in keyof T]: Translated<T[K]> };
@@ -42,6 +46,19 @@ export const tech: Record<Slug, string> = {
 };
 
 export const images: Partial<Record<Slug, StaticImageData>> = { "e-survey": esurvey };
+
+/** Images des cases de l'accueil. Un projet sans visuel publiable garde sa case en verre nue. */
+export const covers: Partial<Record<Slug, StaticImageData>> = {
+  stamina: staminaSeine,
+  "e-survey": esurveyCover,
+};
+
+/** Captures de Stamina, dans l'ordre d'affichage. */
+export const screens = {
+  seine: staminaSeine,
+  home: staminaHome,
+  leaderboard: staminaLeaderboard,
+};
 
 export const projectPath = (lang: Locale, slug: Slug) =>
   `/${lang}/${contents[lang].sections.projects.id}/${slug}`;

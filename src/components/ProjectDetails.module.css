@@ -36,6 +36,30 @@
   border-radius: var(--radius-s);
 }
 
+/* Trois écrans de téléphone : le décor 3D est recadré au même format, centré sur le coureur. */
+.screens {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: var(--space-m) 0 0;
+}
+
+.details .screens img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 750 / 1631;
+  border: 1px solid rgb(20 28 40 / 12%);
+  border-radius: 20px;
+  object-fit: cover;
+  object-position: 40% 50%;
+}
+
+.screens figcaption {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+  font-size: var(--text-s);
+}
+
 .columns {
   display: grid;
   grid-template-columns: 1.6fr 1fr;
@@ -84,6 +108,16 @@
 @media (max-width: 37.5em) {
   .details {
     padding-block: 26px 24px;
+  }
+
+  .screens {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .details .screens img:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 4 / 3;
+    object-position: 50% 78%;
   }
 
   .columns {
