@@ -57,8 +57,6 @@ const fr = {
       "[FAIL] friday-deploy\u00a0: il est 17\u00a0h\u00a058, on tente quand même",
     ],
     progress: "wk",
-    error: "ERREUR FATALE 0xDEAD\u00a0: wk n'a pas survécu à sa mise à jour.",
-    cause: "Cause probable\u00a0: un déploiement, un vendredi, à 17\u00a0h\u00a058.",
     joke: "Respirez, c'est une blague\u00a0: rien n'a été installé et rien n'est cassé.",
   },
   marathon: {
@@ -130,8 +128,6 @@ const en: typeof fr = {
       "[FAIL] friday-deploy: it is 5:58\u00a0pm, going for it anyway",
     ],
     progress: "wk",
-    error: "FATAL ERROR 0xDEAD: wk did not survive its own update.",
-    cause: "Probable cause: a deployment, on a Friday, at 5:58\u00a0pm.",
     joke: "Breathe, it's a joke: nothing was installed and nothing is broken.",
   },
   marathon: {

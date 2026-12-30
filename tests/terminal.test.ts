@@ -164,14 +164,16 @@ test.each(locales)("wk update et run marathon échouent en %s, comme prévu", (l
       // Deux lignes identiques auraient la même clé React.
       expect(new Set(shown.map((part) => JSON.stringify(part))).size).toBe(shown.length);
       for (const part of shown) {
-        if (typeof part === "string" || !("art" in part) || part.art.startsWith("[")) continue;
+        if (typeof part === "string" || !("art" in part) || /^\[|0x/.test(part.art)) continue;
         expect(Math.max(...part.art.split("\n").map((row) => row.length))).toBeLessThanOrEqual(32);
       }
     }
     return shown;
   };
   const update = play("wk update");
-  expect(JSON.stringify(update)).toContain("0xDEAD");
+  expect(JSON.stringify(update)).toMatch(
+    /graph-gateway:\d+ pid 4402.*graph-gateway\[4402\] SIGSEGV/,
+  );
   expect(JSON.stringify(update)).toContain("99 %");
   expect(update.at(-1)).toMatch(/blague|joke/);
   const marathon = JSON.stringify(play("run marathon"));
