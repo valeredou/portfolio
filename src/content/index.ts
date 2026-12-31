@@ -1,6 +1,6 @@
 import type { StaticImageData } from "next/image";
 import esurvey from "./e-survey.jpg";
-import esurveyCover from "./e-survey-cover.webp";
+import esurveyLogo from "./e-survey-logo.webp";
 import { en } from "./en";
 import { fr } from "./fr";
 import reconomiaLogo from "./reconomia-logo.webp";
@@ -43,22 +43,21 @@ export const tech: Record<Slug, string> = {
   "mobility-business": "React, Next.js, TypeScript, GraphQL, TanStack Query, MUI, Playwright",
   stamina: "React Native, Expo, TypeScript, React Three Fiber, Supabase, Reanimated",
   reconomia: "React Native, Expo, TypeScript, React Context, XState, Keycloak, Reanimated",
-  "e-survey": "React, MobX, Framer Motion, Laravel, Couchbase",
+  "e-survey": "React, JavaScript, MobX, Framer Motion, SCSS, PHP, Laravel, Couchbase",
 };
 
-export const images: Partial<Record<Slug, StaticImageData>> = {
-  reconomia: reconomiaLogo,
-  "e-survey": esurvey,
-};
+export const images: Partial<Record<Slug, StaticImageData>> = { "e-survey": esurvey };
 
 /** Images des cases de l'accueil. Un projet sans visuel publiable garde sa case en verre nue. */
 export const covers: Partial<Record<Slug, StaticImageData>> = {
   stamina: staminaSeine,
-  "e-survey": esurveyCover,
 };
 
 /** Logos affichés entiers, sans recadrage ni fondu. */
-export const logos: Partial<Record<Slug, StaticImageData>> = { reconomia: reconomiaLogo };
+export const logos: Partial<Record<Slug, StaticImageData>> = {
+  reconomia: reconomiaLogo,
+  "e-survey": esurveyLogo,
+};
 
 /** Captures de Stamina, dans l'ordre d'affichage. */
 export const screens = {

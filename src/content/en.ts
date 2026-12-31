@@ -60,17 +60,19 @@ export const en: Content = {
       ],
       role: "Front-end developer, freelance",
       url: "https://www.reconomia.com/",
-      imageAlt: "Reconomia logo",
     },
     "e-survey": {
       name: "e-survey",
       teaser: "Build your own surveys",
       context: "MIS Group, around two years",
-      summary: "A platform to create custom surveys, send them to a panel and track the responses.",
+      summary:
+        "A market research platform to create custom surveys, send them to a panel of respondents and track the responses.",
       work: [
-        "Creation of the survey design interface, as its only front-end developer.",
-        "Design of the exchanges with the dedicated API.",
+        "Survey builder UI in React, with 15 question types. I was its only front-end developer.",
+        "Design of the data exchange between the UI and the dedicated REST API.",
         "Response tracking with automatic quota management.",
+        "Integration of MIS Group's respondent panel into the platform.",
+        "Global state with MobX, authentication, and React component optimization to avoid unnecessary re-renders.",
       ],
       role: "Front-end developer",
       url: "https://www.e-survey.io/en/",

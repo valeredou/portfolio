@@ -9,6 +9,7 @@ export function ProjectDetails({ lang, slug, titleId, modal = false }: Props) {
   const { projects, projectPage, sections } = contents[lang];
   const project = projects[slug];
   const image = images[slug];
+  const logo = logos[slug];
   const Title = modal ? "h2" : "h1";
   const Subtitle = modal ? "h3" : "h2";
 
@@ -19,9 +20,18 @@ export function ProjectDetails({ lang, slug, titleId, modal = false }: Props) {
       </Title>
       <p className={styles.context}>{project.context}</p>
       <p className={styles.summary}>{project.summary}</p>
+      {logo && (
+        <Image
+          className={`${styles.image} ${styles.logo}`}
+          src={logo}
+          alt={project.name}
+          sizes="300px"
+          preload={!modal}
+        />
+      )}
       {image && "imageAlt" in project && (
         <Image
-          className={slug in logos ? `${styles.image} ${styles.logo}` : styles.image}
+          className={styles.image}
           src={image}
           alt={project.imageAlt}
           sizes="(max-width: 800px) 100vw, 730px"
